@@ -28,12 +28,13 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { ARCPILOT_ABI } from '@/lib/abi'
-import { ARC_TESTNET_CHAIN_ID } from '@/config'
+import { ARC_CHAIN_ID } from '@/config'
 import { formatUSDC, formatAddress, getExplorerTxUrl, getExplorerAddressUrl } from '@/lib/utils'
 import { SectionHeader } from '@/components/shell/SectionHeader'
 import { Badge } from '@/components/ui/Badge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/Skeleton'
+import { ARC_NETWORK } from '@/lib/network'
 
 const PAGE_SIZE = 10
 
@@ -56,7 +57,7 @@ export function AuditLogView({ contractAddress }: AuditLogViewProps) {
     address: contractAddress,
     abi: ARCPILOT_ABI,
     functionName: 'paymentCount',
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
     query: { enabled: !!contractAddress, staleTime: 15_000 },
   })
 
@@ -72,7 +73,7 @@ export function AuditLogView({ contractAddress }: AuditLogViewProps) {
     abi: ARCPILOT_ABI,
     functionName: 'getPayments',
     args: [BigInt(offset), BigInt(limit)],
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
     query: {
       enabled: !!contractAddress && total > 0,
       staleTime: 15_000,
@@ -99,7 +100,7 @@ export function AuditLogView({ contractAddress }: AuditLogViewProps) {
       >
         <ShieldCheck size={14} className="text-ap-success shrink-0 mt-0.5" />
         <p className="text-xs text-ap-success leading-relaxed">
-          These records are read directly from the ArcPilotTreasury contract on Arc Testnet.
+          These records are read directly from the ArcPilotTreasury contract on {ARC_NETWORK.name}.
           They are verifiable by any RPC caller and cannot be altered without a new on-chain
           transaction. Contract:{' '}
           {contractAddress ? (

@@ -8,6 +8,7 @@ import { useChainSwitcher } from '@/hooks/useChainSwitcher'
 import { type TreasuryStatus } from '@/hooks/useTreasuryData'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Badge } from '@/components/ui/Badge'
+import { ARC_NETWORK } from '@/lib/network'
 
 interface GuardProps {
   status: TreasuryStatus
@@ -23,7 +24,7 @@ export function TreasuryStateGuard({
   children,
   loadingFallback,
 }: GuardProps) {
-  const { switchToArcTestnet, isSwitching } = useChainSwitcher()
+  const { switchToArcNetwork, isSwitching } = useChainSwitcher()
 
   if (status === 'success' || status === 'dev') {
     return <>{children}</>
@@ -48,14 +49,14 @@ export function TreasuryStateGuard({
       <EmptyState
         icon={<Wifi size={22} />}
         title="Wrong network"
-        description="This contract is deployed on Arc Testnet (chain ID 5042002). Switch networks to continue."
+        description={`This contract is deployed on ${ARC_NETWORK.name} (chain ID ${ARC_NETWORK.chainId}). Switch networks to continue.`}
         action={
           <button
-            onClick={switchToArcTestnet}
+            onClick={switchToArcNetwork}
             disabled={isSwitching}
             className="rounded-lg bg-ap-gold/20 hover:bg-ap-gold/30 border border-ap-gold/40 text-ap-gold text-sm font-medium px-4 py-2 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ap-gold"
           >
-            {isSwitching ? 'Switching…' : 'Switch to Arc Testnet'}
+            {isSwitching ? 'Switching…' : `Switch to ${ARC_NETWORK.name}`}
           </button>
         }
       />

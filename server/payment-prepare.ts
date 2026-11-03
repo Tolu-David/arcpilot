@@ -44,21 +44,24 @@ import type {
 import { findExtendedService } from './catalogue.js'
 import { evaluateSpendingPolicy, formatUsdc } from './spending-policy.js'
 import { appendPayment } from './payment-log.js'
+import { getServerNetwork } from './network.js'
+import { ARC_USDC_ADDRESS } from '../shared/network.js'
 
 // ── Chain and contract config ─────────────────────────────────────────────────
 // These values are server-authoritative.  The browser receives them in the
 // receipt but must not supply or override them.
 
-const CHAIN_NAME = 'Arc Testnet'
-const CHAIN_ID = 5042002
-// arc-studio-allow-onchain-literal
-const USDC_ADDRESS = '0x3600000000000000000000000000000000000000'
+const USDC_ADDRESS = ARC_USDC_ADDRESS
 
 function getContractAddress(): string {
-  return (
-    process.env.VITE_ARCPILOT_CONTRACT ??
-    '0x28a05d2996207b3db64b5ad171a2db5d71c9a8f3' // arc-studio-allow-onchain-literal
-  )
+  const configured = process.env.VITE_ARCPILOT_CONTRACT
+  if (configured) return configured
+  // The testnet fallback applies to testnet only.  On mainnet a missing
+  // address must stop the payment, never fall back to a testnet contract.
+  if (getServerNetwork().isMainnet) {
+    throw new Error('VITE_ARCPILOT_CONTRACT is not set. A mainnet contract address is required.')
+  }
+  return '0xc6e83868695525aa7f42032504491b82d7b841d0' // arc-studio-allow-onchain-literal
 }
 
 // ── Idempotency store ─────────────────────────────────────────────────────────
@@ -298,8 +301,8 @@ export function preparePayment(
     amountUsdc: amountBaseUnits.toString(),
     amountDisplay: formatUsdc(amountBaseUnits),
     memo,
-    chain: CHAIN_NAME,
-    chainId: CHAIN_ID,
+    chain: getServerNetwork().name,
+    chainId: getServerNetwork().chainId,
     contractAddress,
     policyDecision: {
       verdict: policyResult.approvalRequired ? 'approval-required' : 'allowed',
@@ -327,8 +330,8 @@ export function preparePayment(
     amountDisplay: formatUsdc(amountBaseUnits),
     memo,
 
-    chain: CHAIN_NAME,
-    chainId: CHAIN_ID,
+    chain: getServerNetwork().name,
+    chainId: getServerNetwork().chainId,
     contractAddress,
     tokenAddress: USDC_ADDRESS,
 

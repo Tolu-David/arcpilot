@@ -43,6 +43,7 @@ import {
 } from 'lucide-react'
 import type { PaymentPreparationReceipt } from '../../shared/types'
 import { ARCPILOT_ABI } from '@/lib/abi'
+import { ARC_CHAIN_ID, explorerTxUrl, explorerAddressUrl } from '@/lib/network'
 import { usePaymentExecution, runPreFlightChecks } from '@/hooks/usePaymentExecution'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -63,21 +64,14 @@ function shortAddr(addr: string): string {
   return `${addr.slice(0, 8)}…${addr.slice(-6)}`
 }
 
-// Explorer link is ONLY provided for the configured Arc Testnet.
+// Explorer links are ONLY provided for the configured Arc network.
 // Any other chain ID gets no link to prevent pointing at the wrong explorer.
-const ARC_TESTNET_CHAIN_ID = 5042002
-const EXPLORER_BASE        = 'https://explorer.testnet.arc.io'
-
 function explorerTxLink(txHash: string, chainId: number): string | null {
-  return chainId === ARC_TESTNET_CHAIN_ID
-    ? `${EXPLORER_BASE}/tx/${txHash}`
-    : null
+  return chainId === ARC_CHAIN_ID ? explorerTxUrl(txHash) : null
 }
 
 function explorerAddrLink(address: string, chainId: number): string | undefined {
-  return chainId === ARC_TESTNET_CHAIN_ID
-    ? `${EXPLORER_BASE}/address/${address}`
-    : undefined
+  return chainId === ARC_CHAIN_ID ? explorerAddressUrl(address) : undefined
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────

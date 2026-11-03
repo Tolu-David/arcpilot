@@ -44,7 +44,7 @@ vi.mock('connectkit', async (importOriginal) => {
 })
 vi.mock('@/hooks/useTreasuryData', () => ({ useTreasuryData: vi.fn() }))
 vi.mock('@/hooks/useChainSwitcher', () => ({
-  useChainSwitcher: vi.fn(() => ({ switchToArcTestnet: vi.fn(), isSwitching: false })),
+  useChainSwitcher: vi.fn(() => ({ switchToArcNetwork: vi.fn(), isSwitching: false })),
 }))
 
 import { useTreasuryData } from '@/hooks/useTreasuryData'

@@ -5,8 +5,9 @@ import { Send, AlertCircle, CheckCircle2, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import { ARCPILOT_ABI } from '@/lib/abi'
 import { parseUSDC, formatUSDC, getExplorerTxUrl, formatAddress } from '@/lib/utils'
-import { ARC_TESTNET_CHAIN_ID } from '@/config'
+import { ARC_CHAIN_ID } from '@/config'
 import { TokenUSDC } from '@web3icons/react'
+import { ARC_NETWORK } from '@/lib/network'
 
 interface PayPanelProps {
   contractAddress: `0x${string}` | undefined
@@ -18,13 +19,13 @@ export function PayPanel({ contractAddress }: PayPanelProps) {
   const [amount, setAmount] = useState('')
   const [memo, setMemo] = useState('')
 
-  const wrongChain = chainId !== ARC_TESTNET_CHAIN_ID
+  const wrongChain = chainId !== ARC_CHAIN_ID
 
   const { data: spendable } = useReadContract({
     address: contractAddress,
     abi: ARCPILOT_ABI,
     functionName: 'spendableBalance',
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
     query: { enabled: !!contractAddress },
   })
 
@@ -33,7 +34,7 @@ export function PayPanel({ contractAddress }: PayPanelProps) {
     abi: ARCPILOT_ABI,
     functionName: 'payees',
     args: [to as `0x${string}`],
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
     query: { enabled: !!contractAddress && to.length === 42 },
   })
 
@@ -69,7 +70,7 @@ export function PayPanel({ contractAddress }: PayPanelProps) {
       abi: ARCPILOT_ABI,
       functionName: 'pay',
       args: [to as `0x${string}`, parsed, requestId, memo],
-      chainId: ARC_TESTNET_CHAIN_ID,
+      chainId: ARC_CHAIN_ID,
     })
   }
 
@@ -146,7 +147,7 @@ export function PayPanel({ contractAddress }: PayPanelProps) {
         {wrongChain && isConnected && (
           <div className="flex items-center gap-2 text-amber-400 text-xs">
             <AlertCircle size={13} />
-            Switch wallet to Arc Testnet to send payments.
+            Switch wallet to {ARC_NETWORK.name} to send payments.
           </div>
         )}
 

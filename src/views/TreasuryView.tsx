@@ -14,6 +14,7 @@ import { useTreasuryData } from '@/hooks/useTreasuryData'
 import { UINT256_MAX_STR } from '@/lib/treasury-adapter'
 import { ARCPILOT_ADDRESS } from '@/config'
 import { formatUSDC, formatPercent, getExplorerAddressUrl } from '@/lib/utils'
+import { ARC_NETWORK } from '@/lib/network'
 
 interface TreasuryViewProps {
   contractAddress: `0x${string}` | undefined
@@ -49,7 +50,7 @@ export function TreasuryView({ contractAddress, onContractChange }: TreasuryView
         title="Treasury"
         description={
           isDev
-            ? 'Development data — connect a wallet on Arc Testnet for live values.'
+            ? `Development data — connect a wallet on ${ARC_NETWORK.name} for live values.`
             : 'Live USDC balance, reserve, obligations, and spending limits from the deployed contract.'
         }
         action={
@@ -281,7 +282,7 @@ export function TreasuryView({ contractAddress, onContractChange }: TreasuryView
               <InfoPill label="Contract" value={addr} link={getExplorerAddressUrl(addr)} />
               <InfoPill label="Payments" value={String(data.paymentCount)} />
               <InfoPill label="Active payees" value={String(data.payeeCount)} />
-              <InfoPill label="Network" value="Arc Testnet · 5042002" />
+              <InfoPill label="Network" value={`${ARC_NETWORK.name} · ${ARC_NETWORK.chainId}`} />
             </motion.div>
 
             {/* Deposit panel */}
@@ -304,7 +305,7 @@ export function TreasuryView({ contractAddress, onContractChange }: TreasuryView
           <AlertCircle size={14} className="text-ap-danger mt-0.5 shrink-0" />
           <p className="text-xs text-ap-danger">
             {status === 'wrong-network'
-              ? 'Connected to the wrong network. Switch to Arc Testnet (chain ID 5042002) to load live data.'
+              ? `Connected to the wrong network. Switch to ${ARC_NETWORK.name} (chain ID ${ARC_NETWORK.chainId}) to load live data.`
               : (errorMessage ?? 'Contract read failed — check RPC connectivity.')}
           </p>
         </motion.div>

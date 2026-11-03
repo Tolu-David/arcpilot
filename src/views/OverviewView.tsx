@@ -11,10 +11,11 @@ import { TreasuryStateGuard, DevModeBanner } from '@/components/TreasuryStateGua
 import { useTreasuryData } from '@/hooks/useTreasuryData'
 import { ARCPILOT_ABI } from '@/lib/abi'
 import { ADAPTER_MODE, UINT256_MAX_STR } from '@/lib/treasury-adapter'
-import { ARC_TESTNET_CHAIN_ID, ARCPILOT_ADDRESS, USDC_ADDRESS } from '@/config'
+import { ARC_CHAIN_ID, ARCPILOT_ADDRESS, USDC_ADDRESS } from '@/config'
 import { formatUSDC, formatPercent, getExplorerAddressUrl } from '@/lib/utils'
 import type { NavSection } from '@/components/shell/Sidebar'
 import { ExternalLink } from 'lucide-react'
+import { ARC_NETWORK } from '@/lib/network'
 
 const USDC_DECIMALS = 6
 
@@ -48,7 +49,7 @@ export function OverviewView({ contractAddress, onNav }: OverviewViewProps) {
     contracts: [{
       address: addr,
       abi: ARCPILOT_ABI,
-      chainId: ARC_TESTNET_CHAIN_ID,
+      chainId: ARC_CHAIN_ID,
       functionName: 'getPayments',
       args: [0n, 5n],
     }],
@@ -70,8 +71,8 @@ export function OverviewView({ contractAddress, onNav }: OverviewViewProps) {
         title="Overview"
         description={
           isDev
-            ? 'Development data — connect a wallet and switch to Arc Testnet for live values.'
-            : 'Live treasury state from the deployed ArcPilotTreasury contract on Arc Testnet.'
+            ? `Development data — connect a wallet and switch to ${ARC_NETWORK.name} for live values.`
+            : `Live treasury state from the deployed ArcPilotTreasury contract on ${ARC_NETWORK.name}.`
         }
         action={
           <div className="flex items-center gap-2">
@@ -294,7 +295,7 @@ export function OverviewView({ contractAddress, onNav }: OverviewViewProps) {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs">
           <InfoPill label="Contract" value={addr} mono link={getExplorerAddressUrl(addr)} />
           <InfoPill label="USDC" value={USDC_ADDRESS} mono link={getExplorerAddressUrl(USDC_ADDRESS)} />
-          <InfoPill label="Network" value="Arc Testnet · 5042002" />
+          <InfoPill label="Network" value={`${ARC_NETWORK.name} · ${ARC_NETWORK.chainId}`} />
           {data?.paymentCount !== undefined && (
             <InfoPill label="Payments" value={String(data.paymentCount)} />
           )}
@@ -314,7 +315,7 @@ export function OverviewView({ contractAddress, onNav }: OverviewViewProps) {
           <AlertCircle size={14} className="text-ap-danger mt-0.5 shrink-0" />
           <p className="text-xs text-ap-danger">
             {status === 'wrong-network'
-              ? 'Connected to the wrong network. Switch to Arc Testnet (chain ID 5042002) to load live data.'
+              ? `Connected to the wrong network. Switch to ${ARC_NETWORK.name} (chain ID ${ARC_NETWORK.chainId}) to load live data.`
               : (errorMessage ?? 'Contract read failed — check RPC connectivity.')}
           </p>
         </motion.div>

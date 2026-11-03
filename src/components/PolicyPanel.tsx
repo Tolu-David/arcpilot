@@ -5,7 +5,7 @@ import { Plus, Trash2, Edit3, CheckCircle, ExternalLink, ChevronDown, ChevronUp 
 import { toast } from 'sonner'
 import { ARCPILOT_ABI } from '@/lib/abi'
 import { formatUSDC, parseUSDC, getExplorerTxUrl } from '@/lib/utils'
-import { ARC_TESTNET_CHAIN_ID } from '@/config'
+import { ARC_CHAIN_ID } from '@/config'
 
 interface PolicyPanelProps {
   contractAddress: `0x${string}` | undefined
@@ -17,7 +17,7 @@ export function PolicyPanel({ contractAddress }: PolicyPanelProps) {
   const [tab, setTab] = useState<'obligations' | 'reserve' | 'payees'>('obligations')
 
   const isOwner = !!contractAddress && !!address
-  const wrongChain = chainId !== ARC_TESTNET_CHAIN_ID
+  const wrongChain = chainId !== ARC_CHAIN_ID
 
   if (!contractAddress) return null
 
@@ -61,7 +61,7 @@ export function PolicyPanel({ contractAddress }: PolicyPanelProps) {
 
               <div className="px-6 py-4">
                 {wrongChain && isConnected && (
-                  <p className="text-xs text-amber-400 mb-3">Switch to Arc Testnet to make changes.</p>
+                  <p className="text-xs text-amber-400 mb-3">Switch to {ARC_NETWORK.name} to make changes.</p>
                 )}
                 {tab === 'obligations' && <ObligationsTab contractAddress={contractAddress} isOwner={isOwner} wrongChain={wrongChain} />}
                 {tab === 'reserve' && <ReserveTab contractAddress={contractAddress} isOwner={isOwner} wrongChain={wrongChain} />}
@@ -86,7 +86,7 @@ function ObligationsTab({ contractAddress, isOwner, wrongChain }: { contractAddr
     address: contractAddress,
     abi: ARCPILOT_ABI,
     functionName: 'obligationCount',
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
   })
 
   const { writeContract, data: hash, isPending } = useWriteContract()
@@ -100,7 +100,7 @@ function ObligationsTab({ contractAddress, isOwner, wrongChain }: { contractAddr
       abi: ARCPILOT_ABI,
       functionName: 'setObligation',
       args: [BigInt(id), label, parseUSDC(amount)],
-      chainId: ARC_TESTNET_CHAIN_ID,
+      chainId: ARC_CHAIN_ID,
     })
   }
 
@@ -110,7 +110,7 @@ function ObligationsTab({ contractAddress, isOwner, wrongChain }: { contractAddr
       abi: ARCPILOT_ABI,
       functionName: 'removeObligation',
       args: [BigInt(id)],
-      chainId: ARC_TESTNET_CHAIN_ID,
+      chainId: ARC_CHAIN_ID,
     })
   }
 
@@ -201,7 +201,7 @@ function ObligationRow({ id, contractAddress, onEdit, onRemove, disabled }: {
     abi: ARCPILOT_ABI,
     functionName: 'obligations',
     args: [BigInt(id)],
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
   })
 
   if (!data || !data[2]) return null // inactive
@@ -235,7 +235,7 @@ function ReserveTab({ contractAddress, isOwner, wrongChain }: { contractAddress:
     address: contractAddress,
     abi: ARCPILOT_ABI,
     functionName: 'reserveBps',
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
   })
   const [bps, setBps] = useState('')
   const { writeContract, data: hash, isPending } = useWriteContract()
@@ -254,7 +254,7 @@ function ReserveTab({ contractAddress, isOwner, wrongChain }: { contractAddress:
       abi: ARCPILOT_ABI,
       functionName: 'setReserveBps',
       args: [v as number & { __brand: 'uint16' }],
-      chainId: ARC_TESTNET_CHAIN_ID,
+      chainId: ARC_CHAIN_ID,
     })
   }
 
@@ -299,7 +299,7 @@ function PayeesTab({ contractAddress, isOwner, wrongChain }: { contractAddress: 
     address: contractAddress,
     abi: ARCPILOT_ABI,
     functionName: 'payeeCount',
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
   })
 
   const { writeContract, data: hash, isPending } = useWriteContract()
@@ -318,7 +318,7 @@ function PayeesTab({ contractAddress, isOwner, wrongChain }: { contractAddress: 
       abi: ARCPILOT_ABI,
       functionName: 'setPayee',
       args: [payeeAddr as `0x${string}`, payeeLabel, dailyLimit ? parseUSDC(dailyLimit) : 0n],
-      chainId: ARC_TESTNET_CHAIN_ID,
+      chainId: ARC_CHAIN_ID,
     })
   }
 
@@ -373,3 +373,4 @@ function RefreshSpinner() {
 
 // eslint-disable-next-line
 import { RefreshCw } from 'lucide-react'
+import { ARC_NETWORK } from '@/lib/network'

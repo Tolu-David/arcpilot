@@ -57,6 +57,7 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { cn } from '@/lib/utils'
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue'
 import { useRecommendation } from '@/hooks/useRecommendation'
+import { useLiveSnapshot } from '@/hooks/useLiveSnapshot'
 import type { SnapshotPayload } from '@/hooks/useRecommendation'
 import type {
   CatalogueService,
@@ -64,29 +65,6 @@ import type {
   RecommendationResponse,
   AiVerdict,
 } from '../../shared/types'
-
-// ── Dev-mode mock snapshot ────────────────────────────────────────────────────
-// When the treasury adapter is in dev/fixture mode the browser cannot fetch live
-// contract state.  This fixture represents a mid-range treasury for UI demo
-// purposes only.  It is clearly labelled and never used as authoritative data.
-//
-// [security fix L-3] This is a FUNCTION so that fetchedAt is computed at call
-// time, not at module load time.  A module-level constant would become stale
-// after 60 seconds, causing all policy/prepare calls to fail with STALE_STATE.
-function devSnapshot(): SnapshotPayload {
-  return {
-    totalBalance:           '5000000000',  // 5 000 USDC
-    activeObligationsTotal: '0',
-    reserveAmount:          '500000000',   // 10 % reserve
-    spendableBalance:       '4500000000',  // 4 500 USDC spendable
-    reserveBps:             1000,
-    maxTxAmount:            '10000000000',
-    globalDailyLimit:       '50000000000',
-    dailyRemainingGlobal:   '50000000000',
-    paused:                 false,
-    fetchedAt:              Date.now(),
-  }
-}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -829,6 +807,7 @@ export function AgentServicesView() {
     reset: resetPrepare,
   } = usePaymentPreparation()
 
+  const { getSnapshot, unavailableReason } = useLiveSnapshot()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [requestingId, setRequestingId] = useState<string | null>(null)
   const [userIntent, setUserIntent] = useState('')
@@ -849,10 +828,11 @@ export function AgentServicesView() {
   }, [clearRecommendation])
 
   const handleGetRecommendation = useCallback(async (serviceId: string) => {
-    // Re-stamp the snapshot timestamp to prevent immediate STALE_STATE rejection.
-    const snapshot: SnapshotPayload = devSnapshot()
+    // Live contract state only. No snapshot means no policy check and no payment.
+    const snapshot: SnapshotPayload | null = getSnapshot()
+    if (!snapshot) return
     await fetchRecommendation(serviceId, userIntent, snapshot)
-  }, [fetchRecommendation, userIntent])
+  }, [fetchRecommendation, userIntent, getSnapshot])
 
   const handleCardRequest = useCallback(async (serviceId: string) => {
     setRequestingId(serviceId)
@@ -860,23 +840,25 @@ export function AgentServicesView() {
     clearRecommendation()
     setReviewServiceId(null)
     try {
-      const snapshot: SnapshotPayload = devSnapshot()
+      const snapshot: SnapshotPayload | null = getSnapshot()
+      if (!snapshot) return
       await fetchRecommendation(serviceId, userIntent, snapshot)
     } finally {
       setRequestingId(null)
     }
-  }, [fetchRecommendation, userIntent, clearRecommendation])
+  }, [fetchRecommendation, userIntent, clearRecommendation, getSnapshot])
 
   const handleReviewPayment = useCallback(async (serviceId: string) => {
     // "Review Payment" calls POST /api/prepare to get a server-authoritative receipt,
     // then opens the ReviewPaymentModal. The browser supplies only the service ID —
     // recipient, amount, requestId, and contract address come from the server.
+    const snapshot: SnapshotPayload | null = getSnapshot()
+    if (!snapshot) return
     setReviewServiceId(serviceId)
     resetPrepare()
     const idempotencyKey = `${baseIdempotencyKey}-${serviceId}-${Date.now()}`
-    const snapshot: SnapshotPayload = devSnapshot()
     await prepare(serviceId, idempotencyKey, snapshot)
-  }, [prepare, resetPrepare, baseIdempotencyKey])
+  }, [prepare, resetPrepare, baseIdempotencyKey, getSnapshot])
 
   const handleRequestApproval = useCallback(async (serviceId: string) => {
     // Route to the existing service-request endpoint which logs the approval request.
@@ -933,6 +915,17 @@ export function AgentServicesView() {
           ) : undefined
         }
       />
+
+      {/* Live-state notice: policy checks need live contract values */}
+      {unavailableReason && (
+        <div
+          data-testid="live-state-notice"
+          role="status"
+          className="mb-4 rounded-xl border border-ap-warning/30 bg-ap-warning/5 px-4 py-3 text-xs text-ap-muted"
+        >
+          {unavailableReason}
+        </div>
+      )}
 
       {/* Loading state */}
       {status === 'loading' && (

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
     "server": "bun --watch server/start.ts",
+    "start": "NODE_ENV=production bun server/start.ts",
     "build": "tsc --project tsconfig.json && vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit && tsc --noEmit --project tsconfig.server.json",
@@ -20,7 +21,8 @@
     "test:ui": "vitest run",
     "test:audit-fixes": "tsx --test server/audit-fixes.test.ts",
     "test:ui:watch": "vitest",
-    "test:e2e": "bun run contracts/test-integration/e2e-scenarios.ts"
+    "test:e2e": "bun run contracts/test-integration/e2e-scenarios.ts",
+    "test:network": "tsx --test server/network.test.ts"
   },
   "dependencies": {
     "@circle-fin/x402-batching": "^3.5.0",

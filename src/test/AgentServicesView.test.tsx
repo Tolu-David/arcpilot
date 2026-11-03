@@ -17,7 +17,7 @@
  *
  * Both useServiceCatalogue and useRecommendation are mocked — no real fetch calls.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 import React from 'react'
 import type { CatalogueResult } from '@/hooks/useServiceCatalogue'
@@ -65,16 +65,44 @@ vi.mock('@/hooks/useRecommendation', () => ({
   useRecommendation: vi.fn(),
 }))
 
+vi.mock('@/hooks/useLiveSnapshot', () => ({
+  useLiveSnapshot: vi.fn(),
+}))
+
 import { useServiceCatalogue } from '@/hooks/useServiceCatalogue'
 import { useRecommendation } from '@/hooks/useRecommendation'
+import { useLiveSnapshot } from '@/hooks/useLiveSnapshot'
 import { AgentServicesView } from '@/views/AgentServicesView'
 
 const mockHook = vi.mocked(useServiceCatalogue)
 const mockRec  = vi.mocked(useRecommendation)
+const mockLive = vi.mocked(useLiveSnapshot)
+
+// Default: live contract state is available. Individual tests override this.
+beforeEach(() => {
+  mockLive.mockReturnValue({
+    getSnapshot: () => ({ ...LIVE_SNAPSHOT, fetchedAt: Date.now() }),
+    unavailableReason: null,
+    status: 'success',
+  })
+})
 
 afterEach(() => { cleanup() })
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
+
+const LIVE_SNAPSHOT: SnapshotPayload = {
+  totalBalance: '25000000',
+  activeObligationsTotal: '0',
+  reserveAmount: '2500000',
+  spendableBalance: '22500000',
+  reserveBps: 1000,
+  maxTxAmount: '10000000000',
+  globalDailyLimit: '50000000000',
+  dailyRemainingGlobal: '50000000000',
+  paused: false,
+  fetchedAt: Date.now(),
+}
 
 const SCRAPER: CatalogueService = {
   id: 'data-scraper',
@@ -409,6 +437,44 @@ describe('AgentServicesView — request button triggers recommendation, not dire
     expect(capturedSnap).not.toBeNull()
     expect(capturedSnap).not.toHaveProperty('recipient')
     expect(capturedSnap).not.toHaveProperty('price')
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('AgentServicesView — live contract state required', () => {
+  it('does not request a recommendation when live state is unavailable, and says why', async () => {
+    const fetchSpy = vi.fn(() => Promise.resolve(undefined))
+    mockLive.mockReturnValue({
+      getSnapshot: () => null,
+      unavailableReason: 'Connect your wallet on Arc Testnet to load live treasury state.',
+      status: 'disconnected',
+    })
+    mockHook.mockReturnValue(makeCatalogueResult({ status: 'success', services: THREE_SERVICES }))
+    mockRec.mockReturnValue(makeRecResult({ status: 'idle', fetchRecommendation: fetchSpy }))
+    render(<AgentServicesView />)
+    expect(screen.getByTestId('live-state-notice').textContent).toMatch(/Connect your wallet/)
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('request-btn-data-scraper'))
+    })
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('sends the live snapshot, never a fixture, when state is available', async () => {
+    let capturedSnap: SnapshotPayload | null = null
+    const fetchSpy = vi.fn((_id: string, _intent: string, snap: SnapshotPayload) => {
+      capturedSnap = snap
+      return Promise.resolve(undefined)
+    })
+    mockHook.mockReturnValue(makeCatalogueResult({ status: 'success', services: THREE_SERVICES }))
+    mockRec.mockReturnValue(makeRecResult({ status: 'idle', fetchRecommendation: fetchSpy }))
+    render(<AgentServicesView />)
+    expect(screen.queryByTestId('live-state-notice')).toBeNull()
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('request-btn-data-scraper'))
+    })
+    expect(capturedSnap).not.toBeNull()
+    expect((capturedSnap as unknown as SnapshotPayload).spendableBalance).toBe('22500000')
   })
 })
 

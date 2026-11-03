@@ -12,8 +12,9 @@ import { ArrowDownToLine, AlertCircle, CheckCircle2, ExternalLink, ChevronDown, 
 import { toast } from 'sonner'
 import { ARCPILOT_ABI } from '@/lib/abi'
 import { parseUSDC, formatUSDC, getExplorerTxUrl } from '@/lib/utils'
-import { ARC_TESTNET_CHAIN_ID, USDC_ADDRESS } from '@/config'
+import { ARC_CHAIN_ID, USDC_ADDRESS } from '@/config'
 import { TokenUSDC } from '@web3icons/react'
+import { ARC_NETWORK } from '@/lib/network'
 
 interface DepositPanelProps {
   contractAddress: `0x${string}`
@@ -28,7 +29,7 @@ export function DepositPanel({ contractAddress }: DepositPanelProps) {
   const [amount, setAmount] = useState('')
   const [step, setStep] = useState<Step>('idle')
 
-  const wrongChain = chainId !== ARC_TESTNET_CHAIN_ID
+  const wrongChain = chainId !== ARC_CHAIN_ID
 
   // Wallet USDC balance
   const { data: walletBalance, refetch: refetchBalance } = useReadContract({
@@ -36,7 +37,7 @@ export function DepositPanel({ contractAddress }: DepositPanelProps) {
     abi: erc20Abi,
     functionName: 'balanceOf',
     args: [address!],
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
     query: { enabled: !!address },
   })
 
@@ -46,7 +47,7 @@ export function DepositPanel({ contractAddress }: DepositPanelProps) {
     abi: erc20Abi,
     functionName: 'allowance',
     args: [address!, contractAddress],
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
     query: { enabled: !!address },
   })
 
@@ -113,7 +114,7 @@ export function DepositPanel({ contractAddress }: DepositPanelProps) {
       abi: erc20Abi,
       functionName: 'approve',
       args: [contractAddress, parsed],
-      chainId: ARC_TESTNET_CHAIN_ID,
+      chainId: ARC_CHAIN_ID,
     })
   }
 
@@ -125,7 +126,7 @@ export function DepositPanel({ contractAddress }: DepositPanelProps) {
       abi: ARCPILOT_ABI,
       functionName: 'deposit',
       args: [parsed],
-      chainId: ARC_TESTNET_CHAIN_ID,
+      chainId: ARC_CHAIN_ID,
     })
   }
 
@@ -230,10 +231,10 @@ export function DepositPanel({ contractAddress }: DepositPanelProps) {
                     <div className="flex items-center justify-between rounded-lg bg-amber-400/10 border border-amber-400/20 px-3 py-2">
                       <div className="flex items-center gap-2 text-amber-400 text-xs">
                         <AlertCircle size={13} />
-                        Switch to Arc Testnet
+                        Switch to {ARC_NETWORK.name}
                       </div>
                       <button
-                        onClick={() => switchChain({ chainId: ARC_TESTNET_CHAIN_ID })}
+                        onClick={() => switchChain({ chainId: ARC_CHAIN_ID })}
                         className="text-xs text-amber-300 font-medium hover:underline"
                       >
                         Switch

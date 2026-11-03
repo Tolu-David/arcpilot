@@ -15,7 +15,7 @@ const SECTION_LABELS: Record<NavSection, string> = {
 
 interface TopBarProps {
   active: NavSection
-  paymentMode: 'simulation' | 'testnet'
+  paymentMode: 'simulation' | 'testnet' | 'mainnet'
   onMobileMenuOpen: () => void
 }
 
@@ -46,12 +46,12 @@ export function TopBar({ active, paymentMode, onMobileMenuOpen }: TopBarProps) {
       <div className="flex items-center gap-2 shrink-0">
         {/* Payment mode pill */}
         <Badge
-          variant={paymentMode === 'testnet' ? 'info' : 'neutral'}
+          variant={paymentMode === 'mainnet' ? 'warning' : paymentMode === 'testnet' ? 'info' : 'neutral'}
           className="hidden sm:inline-flex items-center gap-1.5 cursor-default"
           dot
         >
           <Zap size={10} />
-          {paymentMode === 'testnet' ? 'Testnet' : 'Simulation'}
+          {paymentMode === 'mainnet' ? 'Mainnet' : paymentMode === 'testnet' ? 'Testnet' : 'Simulation'}
         </Badge>
 
         {/* ConnectKit wallet button */}

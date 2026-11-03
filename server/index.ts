@@ -11,15 +11,30 @@
  */
 
 import express from 'express'
+import { existsSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { buildAgentRouter } from './routes/agent.js'
 import { buildCatalogueRouter } from './routes/catalogue.js'
 import { buildPaymentsRouter } from './routes/payments.js'
 import { buildPrepareRouter } from './routes/prepare.js'
 import { seedDemoPayments } from './payment-log.js'
+import { getServerNetwork } from './network.js'
 
-const PORT = process.env.AGENT_SERVER_PORT ? parseInt(process.env.AGENT_SERVER_PORT) : 3001
+// PORT is set by most hosts; AGENT_SERVER_PORT is the local-dev override.
+const PORT = parseInt(process.env.PORT ?? process.env.AGENT_SERVER_PORT ?? '3001', 10)
 
 async function main() {
+  // Resolve the target network first: an unrecognised ARC_NETWORK throws here.
+  const network = getServerNetwork()
+  if (network.isMainnet) {
+    // Fail closed: mainnet needs an explicit contract and a write token.
+    const missing = ['VITE_ARCPILOT_CONTRACT', 'ARCPILOT_WRITE_TOKEN', 'SELLER_ADDRESS'].filter(
+      (k) => !process.env[k],
+    )
+    if (missing.length > 0) {
+      throw new Error(`Mainnet requires these env vars: ${missing.join(', ')}`)
+    }
+  }
   const app = express()
 
   // ── Body parsing ──────────────────────────────────────────────────────────
@@ -62,9 +77,22 @@ async function main() {
   app.use('/api/prepare', buildPrepareRouter())
 
   // Seed demo records in development so the payment history UI is never blank.
-  if (process.env.NODE_ENV !== 'production') {
+  // Never on mainnet: demo records must not appear next to real USDC.
+  if (process.env.NODE_ENV !== 'production' && !getServerNetwork().isMainnet) {
     const contract = process.env.VITE_ARCPILOT_CONTRACT ?? 'unknown-contract'
     seedDemoPayments(contract)
+  }
+
+  // ── Built frontend (production) ───────────────────────────────────────────
+  // When dist/ exists the server also serves the Vite build, so API and UI
+  // share one origin on one port. Unknown non-API GET paths return index.html
+  // so refreshing a deep link does not 404.
+  const distDir = resolve(process.cwd(), 'dist')
+  if (existsSync(resolve(distDir, 'index.html'))) {
+    app.use(express.static(distDir))
+    app.get(/^\/(?!api\/).*/, (_req, res) => {
+      res.sendFile(resolve(distDir, 'index.html'))
+    })
   }
 
   // ── 404 handler ───────────────────────────────────────────────────────────
@@ -87,6 +115,7 @@ async function main() {
   app.listen(PORT, () => {
     const adapterMode = process.env.PAYMENT_ADAPTER ?? 'sim'
     console.log(`[ArcPilot] Server listening on port ${PORT}`)
+    console.log(`[ArcPilot] Network: ${network.name} (chain ${network.chainId})`)
     console.log(`[ArcPilot] Payment adapter: ${adapterMode}`)
     console.log(`[ArcPilot] GET http://localhost:${PORT}/api/catalogue  for available services`)
   })

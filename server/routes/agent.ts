@@ -18,6 +18,8 @@ import { getAdapter } from '../payment/adapter.js'
 import { recommendFromContext } from '../policy.js'
 import { CATALOGUE } from '../catalogue.js'
 import { validateAuditPayments } from '../middleware/validate.js'
+import { getServerNetwork } from '../network.js'
+import { ARC_USDC_ADDRESS } from '../../shared/network.js'
 
 // Extended request carrying payment context injected by the adapter middleware.
 type PaidRequest = Request & {
@@ -50,9 +52,9 @@ export async function buildAgentRouter(): Promise<Router> {
   router.get('/treasury-status', (_req, res) => {
     res.json({
       contract: process.env.VITE_ARCPILOT_CONTRACT ?? null,
-      chain: 'Arc Testnet',
-      chainId: 5042002,
-      usdcAddress: '0x3600000000000000000000000000000000000000', // arc-studio-allow-onchain-literal
+      chain: getServerNetwork().name,
+      chainId: getServerNetwork().chainId,
+      usdcAddress: ARC_USDC_ADDRESS,
       note: 'Call the contract directly for live balances. This endpoint returns static configuration only.',
     })
   })

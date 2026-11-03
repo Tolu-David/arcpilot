@@ -11,15 +11,29 @@
  */
 
 import type { ServiceItem, CatalogueService, ServiceAvailability } from '../shared/types.js'
+import { getServerNetwork } from './network.js'
 
 // ── Recipient addresses ───────────────────────────────────────────────────────
 // In production these come from environment configuration.  The defaults point
 // at the deployer/platform wallet used during testing.
 
-const DEFAULT_RECIPIENT = (
-  process.env.SELLER_ADDRESS ??
-  '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42' // arc-studio-allow-onchain-literal
-) as `0x${string}`
+function resolveDefaultRecipient(): `0x${string}` {
+  const configured = process.env.SELLER_ADDRESS
+  if (getServerNetwork().isMainnet) {
+    // Fail closed on mainnet: the recipient of real USDC must be explicit and
+    // well-formed. There is no fallback address.
+    if (!configured || !/^0x[0-9a-fA-F]{40}$/.test(configured)) {
+      throw new Error('SELLER_ADDRESS must be set to a valid 0x address on mainnet.')
+    }
+    return configured as `0x${string}`
+  }
+  return (
+    configured ??
+    '0x5B12Ce46C7194aD57d143bC22847224047b1Ef42' // arc-studio-allow-onchain-literal (testnet only)
+  ) as `0x${string}`
+}
+
+const DEFAULT_RECIPIENT = resolveDefaultRecipient()
 
 // ── Auto-approve threshold ────────────────────────────────────────────────────
 // Requests for services priced at or below this amount are auto-approved.

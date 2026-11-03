@@ -4,8 +4,9 @@ import { motion } from 'framer-motion'
 import { RefreshCw, TrendingDown, Shield, Zap } from 'lucide-react'
 import { ARCPILOT_ABI } from '@/lib/abi'
 import { formatUSDC, formatPercent } from '@/lib/utils'
-import { ARC_TESTNET_CHAIN_ID, USDC_ADDRESS } from '@/config'
+import { ARC_CHAIN_ID, USDC_ADDRESS } from '@/config'
 import { TokenUSDC } from '@web3icons/react'
+import { ARC_NETWORK } from '@/lib/network'
 
 interface TreasuryCardProps {
   contractAddress: `0x${string}` | undefined
@@ -17,7 +18,7 @@ export function TreasuryCard({ contractAddress }: TreasuryCardProps) {
   const commonArgs = {
     address: contractAddress,
     abi: ARCPILOT_ABI,
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
     query: { enabled: !!contractAddress },
   } as const
 
@@ -74,7 +75,7 @@ export function TreasuryCard({ contractAddress }: TreasuryCardProps) {
                 ${formatUSDC(total)}
               </div>
             )}
-            <p className="text-xs text-arc-muted mt-1">Arc Testnet · USDC</p>
+            <p className="text-xs text-arc-muted mt-1">{ARC_NETWORK.name} · USDC</p>
           </div>
           <button
             onClick={refresh}

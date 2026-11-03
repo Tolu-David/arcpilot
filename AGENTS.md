@@ -31,7 +31,20 @@ An onchain USDC treasury management app on Arc Testnet. The owner deploys an `Ar
 - **Required env vars**: `SELLER_ADDRESS` (EVM address receiving USDC)
 - **Buyer**: use `GatewayClient` from `@circle-fin/x402-batching/client` with `chain: "arcTestnet"`
 
-## ArcPilotTreasury (v3 — security-fixed, current)
+## ArcPilotTreasury — Arc MAINNET (current production candidate)
+- **Source**: `contracts/ArcPilotTreasury.sol` (same source as testnet v3; 148/148 Forge tests)
+- **Deployed address**: `0xCa28CeDf2DF218Da3929e74355A081669751d91C`
+- **Explorer**: https://explorer.arc.io/address/0xCa28CeDf2DF218Da3929e74355A081669751d91C
+- **Chain**: Arc Mainnet (chain ID 5042, RPC https://rpc.mainnet.arc.io)
+- **Deployed by**: the user, from their own wallet, outside Arc Studio (Foundry `forge create`). The deploy tx hash was not provided to Arc Studio.
+- **Constructor args (verified by onchain reads)**: owner = pauser = rescuer = `0x0Fc4b61f38aF54C08051E6Da8da97D2390E71bDc`; usdc `0x3600000000000000000000000000000000000000`; reserveBps 1000 (10%); maxTxAmount 10,000 USDC; globalDailyLimit 50,000 USDC.
+- **State at handoff**: balance 0, paused false, pendingOwner none, `SELLER_ADDRESS` NOT yet allowlisted (`setPayee` still required), treasury not yet funded.
+- **Network selection**: `VITE_ARC_NETWORK=mainnet` (browser, baked at build) and `ARC_NETWORK=mainnet` (server; falls back to VITE_ARC_NETWORK). Default is testnet. Single definition: `shared/network.ts`.
+- **Fail-closed on mainnet**: server refuses to start without `VITE_ARCPILOT_CONTRACT`, `ARCPILOT_WRITE_TOKEN`, `SELLER_ADDRESS`; no testnet contract fallback; no platform-wallet recipient fallback; demo records and `VITE_TREASURY_ADAPTER=dev` fixtures are disabled; frontend blocks any receipt whose chain or contract differs from its own config.
+- **Policy snapshot**: the Agent Services view sends only live contract reads (`useLiveSnapshot`), never a fixture. If the wallet is disconnected or on the wrong network, requests are blocked with an explanation.
+- **Production serving**: `bun run start` serves the built `dist/` and the API on one port (`PORT`).
+
+## ArcPilotTreasury (v3 — security-fixed, TESTNET)
 - **Source**: `contracts/ArcPilotTreasury.sol`
 - **Deployed address**: `0xc6e83868695525aa7f42032504491b82d7b841d0`
 - **Tx hash**: `0x59d6009505533acd3ec8ba138d4b7bd469299dfef8842aba0174e6935ea48b26`
@@ -85,7 +98,7 @@ Test files: `src/test/RecommendationPanel.test.tsx` (40 tests) + updated `AgentS
 - `bun run test:ai-recommend` — 75/75 pass (Node --test runner, tsx)
   - Provider: Google AI Studio (@google/genai v2.31.0, GoogleGenAI client)
   - Credentials: AI_STUDIO_API_KEY (required), AI_STUDIO_project_name / AI_studio_name (available for reference)
-  - Model: gemini-2.0-flash (override with AI_STUDIO_MODEL env var)
+  - Model: default set in server/ai-recommend.ts (override with AI_STUDIO_MODEL env var)
   - AI response contract: { recommendation, serviceId, reasoning, warnings: string[], alternatives: string[] }
   - Structured output: responseMimeType='application/json' + responseSchema (JSON Schema, additionalProperties:false)
   - 13 suites: validateAiOutput (valid + invalid), buildMessages, getAiRecommendation (success, errors, missing key), prompt injection defence, price/recipient authority, AI-vs-policy conflicts, buildRecommendationResponse (incl. spendable/dailyRemaining), unknown service, stale snapshot, configuration constants

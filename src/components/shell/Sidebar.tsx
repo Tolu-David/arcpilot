@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ARC_NETWORK } from '@/lib/network'
 
 export type NavSection =
   | 'overview'
@@ -115,7 +116,7 @@ function SidebarContent({
           <p className="text-[10px] uppercase tracking-caps text-ap-muted mb-0.5">Network</p>
           <div className="flex items-center gap-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-ap-success flex-shrink-0" />
-            <span className="text-xs font-medium text-ap-text">Arc Testnet</span>
+            <span className="text-xs font-medium text-ap-text">{ARC_NETWORK.name}</span>
           </div>
         </div>
       </div>

@@ -75,6 +75,25 @@ vi.mock('@/hooks/useRecommendation', () => ({
   useRecommendation: vi.fn(),
 }))
 
+vi.mock('@/hooks/useLiveSnapshot', () => ({
+  useLiveSnapshot: () => ({
+    getSnapshot: () => ({
+      totalBalance: '25000000',
+      activeObligationsTotal: '0',
+      reserveAmount: '2500000',
+      spendableBalance: '22500000',
+      reserveBps: 1000,
+      maxTxAmount: '10000000000',
+      globalDailyLimit: '50000000000',
+      dailyRemainingGlobal: '50000000000',
+      paused: false,
+      fetchedAt: Date.now(),
+    }),
+    unavailableReason: null,
+    status: 'success',
+  }),
+}))
+
 vi.mock('@/hooks/usePaymentPreparation', () => ({
   usePaymentPreparation: vi.fn(),
 }))

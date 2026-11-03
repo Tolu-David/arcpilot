@@ -1,3 +1,4 @@
+import { explorerTxUrl, explorerAddressUrl } from './network'
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 
@@ -29,9 +30,9 @@ export function formatPercent(numerator: bigint, denominator: bigint): string {
 }
 
 export function getExplorerTxUrl(hash: string): string {
-  return `https://explorer.testnet.arc.io/tx/${hash}`
+  return explorerTxUrl(hash)
 }
 
 export function getExplorerAddressUrl(address: string): string {
-  return `https://explorer.testnet.arc.io/address/${address}`
+  return explorerAddressUrl(address)
 }

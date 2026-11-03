@@ -36,6 +36,7 @@ import {
 import type { PaymentPreparationReceipt, PaymentFlowState, TxVerificationResult } from '../../shared/types'
 import { ARCPILOT_ABI } from '@/lib/abi'
 import { verifyTransactionReceipt, receiptTimeoutResult } from '@/lib/verifyTransaction'
+import { ARC_CHAIN_ID, ARC_NETWORK, CONFIGURED_CONTRACT } from '@/lib/network'
 
 // ── Receipt watch timeout ─────────────────────────────────────────────────────
 // How long (ms) to wait for a receipt before giving up and setting Unknown.
@@ -123,6 +124,26 @@ export function runPreFlightChecks(
     return {
       code: 'WRONG_NETWORK',
       message: `Your wallet is connected to chain ${connectedChainId ?? 'unknown'}, but this payment requires chain ${receipt.chainId} (${receipt.chain}). Switch networks before continuing.`,
+    }
+  }
+
+  // 2b. The receipt must target the network and contract THIS build is
+  //     configured for.  A server pointed at the wrong chain or contract
+  //     (for example a stale testnet address on a mainnet build) must never be
+  //     able to steer a wallet transaction.
+  if (receipt.chainId !== ARC_CHAIN_ID) {
+    return {
+      code: 'WRONG_NETWORK',
+      message: `This app is configured for ${ARC_NETWORK.name} (chain ${ARC_CHAIN_ID}), but the payment receipt is for chain ${receipt.chainId}. Payment blocked.`,
+    }
+  }
+  if (
+    CONFIGURED_CONTRACT &&
+    receipt.contractAddress.toLowerCase() !== CONFIGURED_CONTRACT.toLowerCase()
+  ) {
+    return {
+      code: 'INVALID_RECEIPT',
+      message: 'The payment receipt names a contract that differs from the one this app is configured for. Payment blocked.',
     }
   }
 

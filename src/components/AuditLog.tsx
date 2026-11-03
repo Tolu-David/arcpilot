@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { ClipboardList, ExternalLink } from 'lucide-react'
 import { ARCPILOT_ABI } from '@/lib/abi'
 import { formatUSDC, formatAddress, getExplorerTxUrl, getExplorerAddressUrl } from '@/lib/utils'
-import { ARC_TESTNET_CHAIN_ID } from '@/config'
+import { ARC_CHAIN_ID } from '@/config'
 
 interface AuditLogProps {
   contractAddress: `0x${string}` | undefined
@@ -14,7 +14,7 @@ export function AuditLog({ contractAddress }: AuditLogProps) {
     address: contractAddress,
     abi: ARCPILOT_ABI,
     functionName: 'paymentCount',
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
     query: { enabled: !!contractAddress },
   })
 
@@ -29,7 +29,7 @@ export function AuditLog({ contractAddress }: AuditLogProps) {
     abi: ARCPILOT_ABI,
     functionName: 'getPayments',
     args: [BigInt(offset), BigInt(limit)],
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
     query: { enabled: !!contractAddress && total > 0 },
   })
 

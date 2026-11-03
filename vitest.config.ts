@@ -10,6 +10,12 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     coverage: { reporter: ['text'] },
+    // Tests always run against the testnet defaults, whatever .env says.
+    env: {
+      VITE_ARC_NETWORK: 'testnet',
+      VITE_ARCPILOT_CONTRACT: '',
+      VITE_TREASURY_ADAPTER: '',
+    },
   },
   resolve: {
     alias: {

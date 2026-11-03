@@ -17,19 +17,20 @@ import { SettingsView }       from '@/views/SettingsView'
 
 import { ARCPILOT_ADDRESS } from '@/config'
 import { isAddress } from 'viem'
+import { ARC_NETWORK } from '@/lib/network'
 
 const DEFAULT_CONTRACT = isAddress(ARCPILOT_ADDRESS) ? ARCPILOT_ADDRESS : undefined
 
 // Payment mode is a UI concept only — drives the TopBar badge.
 // Real payment routing lives in server/payment/adapter.ts (controlled by PAYMENT_ADAPTER env var).
-type PaymentMode = 'simulation' | 'testnet'
+type PaymentMode = 'simulation' | 'testnet' | 'mainnet'
 
 export default function App() {
   const { isConnected } = useAccount()
   const [active, setActive] = useState<NavSection>('overview')
   const [mobileOpen, setMobileOpen] = useState(false)
   const [contractAddress, setContractAddress] = useState<`0x${string}` | undefined>(DEFAULT_CONTRACT)
-  const paymentMode: PaymentMode = 'testnet'
+  const paymentMode: PaymentMode = ARC_NETWORK.isMainnet ? 'mainnet' : 'testnet'
 
   // Not connected — show a focused landing screen
   if (!isConnected) {
@@ -60,7 +61,7 @@ export default function App() {
               Security-first USDC treasury for institutions
             </h1>
             <p className="text-sm text-ap-muted mb-6 text-pretty max-w-xs">
-              Deterministic spending policies, AI-agent payment endpoints, and a verifiable onchain audit log — on Arc Testnet.
+              Deterministic spending policies, AI-agent payment endpoints, and a verifiable onchain audit log — on {ARC_NETWORK.name}.
             </p>
             <ConnectKitButton label="Connect Wallet" />
           </div>
@@ -83,7 +84,9 @@ export default function App() {
           </div>
 
           <p className="mt-6 text-center text-xs text-ap-muted/60">
-            Arc Testnet · Chain 5042002 · No real funds
+            {ARC_NETWORK.isMainnet
+              ? `${ARC_NETWORK.name} · Chain ${ARC_NETWORK.chainId} · Real USDC. Transactions are irreversible.`
+              : `${ARC_NETWORK.name} · Chain ${ARC_NETWORK.chainId} · No real funds`}
           </p>
         </motion.div>
       </div>

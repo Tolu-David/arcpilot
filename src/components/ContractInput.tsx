@@ -3,6 +3,7 @@ import { isAddress } from 'viem'
 import { Search, ExternalLink, CheckCircle2 } from 'lucide-react'
 import { getExplorerAddressUrl } from '@/lib/utils'
 import { ARCPILOT_ADDRESS } from '@/config'
+import { ARC_NETWORK } from '@/lib/network'
 
 interface ContractInputProps {
   value: `0x${string}` | undefined
@@ -46,7 +47,7 @@ export function ContractInput({ value, onChange }: ContractInputProps) {
         {isDeployed && (
           <span className="flex items-center gap-1 text-[11px] text-emerald-400">
             <CheckCircle2 size={11} />
-            Deployed on Arc Testnet
+            Deployed on {ARC_NETWORK.name}
           </span>
         )}
       </div>
@@ -66,7 +67,7 @@ export function ContractInput({ value, onChange }: ContractInputProps) {
             target="_blank"
             rel="noopener noreferrer"
             className="p-2 hover:bg-white/10 rounded-lg transition-colors text-arc-muted hover:text-white"
-            title="View on Arc Testnet explorer"
+            title={`View on ${ARC_NETWORK.name} explorer`}
           >
             <ExternalLink size={14} />
           </a>

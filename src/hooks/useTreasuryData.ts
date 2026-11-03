@@ -2,7 +2,7 @@
  * useTreasuryData — single hook for all treasury contract reads.
  *
  * Handles:
- *  - chain ID guard (only reads from Arc Testnet)
+ *  - chain ID guard (only reads from the configured Arc network)
  *  - disconnected wallet state
  *  - loading / error / stale states
  *  - dev adapter bypass when ADAPTER_MODE === 'dev'
@@ -11,7 +11,7 @@
 
 import { useAccount, useChainId, useReadContracts } from 'wagmi'
 import { ARCPILOT_ABI } from '@/lib/abi'
-import { ARC_TESTNET_CHAIN_ID } from '@/config'
+import { ARC_CHAIN_ID } from '@/lib/network'
 import {
   ADAPTER_MODE,
   DEV_FIXTURE,
@@ -21,7 +21,7 @@ import {
 export type TreasuryStatus =
   | 'dev'           // dev adapter active — data is a fixture, not live
   | 'disconnected'  // wallet not connected
-  | 'wrong-network' // connected but not on Arc Testnet
+  | 'wrong-network' // connected but not on the configured Arc network
   | 'no-contract'   // no contract address provided
   | 'loading'       // initial fetch in flight
   | 'error'         // RPC error or all reads failed
@@ -49,7 +49,7 @@ export function useTreasuryData(
   const devMode = ADAPTER_MODE === 'dev'
 
   // Determine if we're on the right chain
-  const onCorrectChain = chainId === ARC_TESTNET_CHAIN_ID
+  const onCorrectChain = chainId === ARC_CHAIN_ID
 
   const shouldFetch =
     !devMode && isConnected && onCorrectChain && !!contractAddress
@@ -58,7 +58,7 @@ export function useTreasuryData(
   const base = {
     address: contractAddress as `0x${string}`,
     abi: ARCPILOT_ABI,
-    chainId: ARC_TESTNET_CHAIN_ID,
+    chainId: ARC_CHAIN_ID,
   } as const
 
   const { data, isLoading, isError, error, dataUpdatedAt, refetch } = useReadContracts({

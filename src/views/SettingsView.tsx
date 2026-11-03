@@ -1,8 +1,9 @@
 import { SectionHeader } from '@/components/shell/SectionHeader'
 import { Badge } from '@/components/ui/Badge'
 import { motion } from 'framer-motion'
-import { ARCPILOT_ADDRESS, ARC_TESTNET_CHAIN_ID, USDC_ADDRESS } from '@/config'
+import { ARCPILOT_ADDRESS, ARC_CHAIN_ID, USDC_ADDRESS } from '@/config'
 import { ExternalLink, ShieldCheck } from 'lucide-react'
+import { ARC_NETWORK, explorerAddressUrl } from '@/lib/network'
 
 interface Row {
   label: string
@@ -13,13 +14,13 @@ interface Row {
 
 const CONTRACT_ROWS: Row[] = [
   { label: 'ArcPilotTreasury (v2)', value: ARCPILOT_ADDRESS, mono: true,
-    link: `https://explorer.testnet.arc.io/address/${ARCPILOT_ADDRESS}` },
+    link: ARCPILOT_ADDRESS ? explorerAddressUrl(ARCPILOT_ADDRESS) : undefined },
   { label: 'USDC Address', value: USDC_ADDRESS, mono: true },
-  { label: 'Chain ID', value: String(ARC_TESTNET_CHAIN_ID) },
-  { label: 'Network', value: 'Arc Testnet' },
-  { label: 'RPC', value: 'https://rpc.testnet.arc.io' },
-  { label: 'Explorer', value: 'https://explorer.testnet.arc.io',
-    link: 'https://explorer.testnet.arc.io' },
+  { label: 'Chain ID', value: String(ARC_CHAIN_ID) },
+  { label: 'Network', value: ARC_NETWORK.name },
+  { label: 'RPC', value: ARC_NETWORK.rpcUrl },
+  { label: 'Explorer', value: ARC_NETWORK.explorerUrl,
+    link: ARC_NETWORK.explorerUrl },
 ]
 
 const ENV_ROWS: Row[] = [
@@ -43,7 +44,7 @@ export function SettingsView() {
       <SectionHeader
         title="Settings"
         description="Network configuration, contract addresses, and environment variable reference."
-        action={<Badge variant="neutral">Testnet</Badge>}
+        action={<Badge variant={ARC_NETWORK.isMainnet ? 'warning' : 'neutral'}>{ARC_NETWORK.isMainnet ? 'Mainnet' : 'Testnet'}</Badge>}
       />
 
       {/* Contract config */}
