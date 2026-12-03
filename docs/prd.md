@@ -4,7 +4,7 @@
 |---|---|
 | Product | ArcPilot |
 | Version | 1.0 |
-| Date | 2026-11-24 |
+| Date | 2026-12-03 (revised; mainnet state verified 2026-11-24) |
 | Status | Live on Arc Mainnet (hackathon candidate); not independently audited |
 | Repository | https://github.com/Tolu-David/arcpilot |
 | Built for | Arc Microgrants 2 ("Built with Arc Studio") |
@@ -35,6 +35,22 @@ Arc is Circle's EVM chain where USDC is the native gas token. Fees are paid in U
 | Payments executed | 1 (0.005000 USDC to the seller wallet, 2026-11-03 06:25 UTC) |
 | Allowlisted payees | 1 ("Data Scraper", daily limit 10 USDC) |
 | Settings | 10% reserve, 10,000 USDC per payment, 50,000 USDC global daily limit |
+
+### 1.3 Testnet release candidate v4 (deployed 2026-12-03)
+
+| Item | Value |
+|---|---|
+| Network | Arc Testnet, chain ID 5042002 |
+| Treasury contract | `0xcf2c0ca484a6844e6b40940766badd428e66338f` |
+| Deploy transaction | `0x336611e1a2b0888d84b1d8a37e3cc065240bad734b0e80de2109379a84e9ddad` |
+| Explorer | https://explorer.testnet.arc.io/address/0xcf2c0ca484a6844e6b40940766badd428e66338f |
+| Owner, pauser, rescuer | all `0x0Fc4b61f38aF54C08051E6Da8da97D2390E71bDc` (verified by onchain reads) |
+| Settings | 10% reserve, 10,000 USDC per payment, 50,000 USDC global daily limit |
+| State | Empty. Needs `setPayee` and a deposit before payments |
+| Changes vs v3 | Daily windows snap to the current day after idle periods (fixes KI-1). Re-added payees keep their spending counters |
+| Tests | 183 contract tests pass (35 new) |
+
+The project's `.env` points at this testnet contract. The mainnet contract (v3) is unchanged and still has KI-1.
 
 The payment's transaction hash was not provided to this document. It must be copied from the explorer for the hackathon submission (see section 12).
 
@@ -157,7 +173,7 @@ Source: `contracts/ArcPilotTreasury.sol`. Solidity 0.8.20, OpenZeppelin 5.1.0 (`
 | C-2 | A `requestId` can be used once. Reuse reverts with `DuplicateRequestId`. | Done |
 | C-3 | The recipient must be on the payee allowlist, or `NotAllowedPayee`. | Done |
 | C-4 | An amount of zero reverts. An amount above `maxTxAmount` reverts (0 means no cap). | Done |
-| C-5 | Global and per-payee daily limits are enforced in rolling 24-hour windows (0 means no limit). | **Partial**: see KI-1 (window can be exceeded after a long idle period) |
+| C-5 | Global and per-payee daily limits are enforced in fixed 24-hour windows aligned to the window start (0 means no limit). | **Done in v4** (testnet). The mainnet contract (v3) still has KI-1. Windows are fixed 24-hour windows, see KI-13 |
 | C-6 | Spendable = balance minus (active obligations + balance x reserveBps / 10000), floored at zero. A payment above spendable reverts. | Done |
 | C-7 | `withdraw` is owner-only, blocked while paused, and limited to spendable. | Done |
 | C-8 | `setPayee` on an existing payee preserves its spent-today counter and window start. | Done |
@@ -368,6 +384,8 @@ An internal review at maximum depth examined the contract, server, and frontend 
 
 **This is not an independent audit.** One additional defect was found afterwards (KI-1), in a change made during that remediation.
 
+A second maximum-depth review on 2026-12-03 covered the KI-1 fix. It found (a) that removing and re-adding a payee restarted its daily counter, fixed the same day with tests; (b) the fixed-window 2x property, accepted and documented as KI-13; and (c) defects in the superseded v1 contract, recorded as KI-14. Static analysis found no High issues; its two Medium divide-before-multiply notes are the intentional round-down to whole days. Both reviewers' reports were reviewed and the full contract suite passed (183 tests).
+
 ### 9.3 Threats considered
 
 | Threat | Control |
@@ -424,7 +442,7 @@ Limits of this evidence: end-to-end scenarios ran against the testnet deployment
 | 2 | Seller allowlisted and at least one USDC payment executed through the contract | Yes (payment count 1) |
 | 3 | Receipt for that payment verified against expected recipient, amount, and request ID | Open: tx hash not recorded here |
 | 4 | Roles reviewed and rotated for production | No (KI-2) |
-| 5 | No open critical or high issue | **No**: KI-1 is medium; no critical or high known |
+| 5 | No open critical or high issue | **Mostly**: none known in the current contract. The deployed mainnet contract still has KI-1 (medium); KI-13 is accepted |
 | 6 | Live app reachable at a public URL | Open: not deployed from this environment |
 
 ---
@@ -470,7 +488,7 @@ Required by the program: Arc Studio project URL, link to the live app, contract 
 
 | ID | Severity | Issue | Impact | Recommended action |
 |---|---|---|---|---|
-| KI-1 | **Medium** | After an idle period, the daily-limit window advances by only one day per payment instead of snapping to the current day. Reproduced in a Foundry probe: after 6 idle days, six payments of 100 USDC all passed against a 100 USDC global and per-payee limit. Affects global and per-payee limits. The deployed mainnet contract has this behaviour. | Daily limits can be exceeded by up to the number of idle days. Owner-only, so it weakens the limit as a guard against mistakes and automation, not against an outsider. | Fix by advancing the window start to the current day boundary, add a long-idle regression test, redeploy, and re-point the app. Current exposure is small (0.065 USDC held). |
+| KI-1 | **Medium** | After an idle period, the daily-limit window advances by only one day per payment instead of snapping to the current day. Reproduced in a Foundry probe: after 6 idle days, six payments of 100 USDC all passed against a 100 USDC global and per-payee limit. Affects global and per-payee limits. The deployed mainnet contract has this behaviour. | Daily limits can be exceeded by up to the number of idle days. Owner-only, so it weakens the limit as a guard against mistakes and automation, not against an outsider. | **Fixed in v4 (testnet, 2026-12-03)** with 35 regression tests, including a fuzz over idle lengths. The mainnet contract is not changed. Redeploy the fixed source to mainnet when you have funds for gas. Current mainnet exposure is small (0.065 USDC held). |
 | KI-2 | Medium | Owner, pauser, and rescuer are one key. `withdraw` is not subject to daily limits. No multisig or timelock. | A stolen owner key can drain spendable funds. | Multisig owner, separate pauser and rescuer before holding meaningful funds. |
 | KI-3 | Medium | Idempotency store and payment log are in process memory. | Restart loses them. The contract's `requestId` check still prevents a second transfer. | Persist to a database (for example Postgres or Redis). |
 | KI-4 | Medium | The scheduled reconciler is not started by the server. | An `Unknown` payment is resolved only when someone calls the reconcile endpoint. | Start the loop at boot and persist its state. |
@@ -481,6 +499,8 @@ Required by the program: Arc Studio project URL, link to the live app, contract 
 | KI-9 | Low | The AI model default is a floating alias. Provider capacity has varied during testing. | Advisory may be unavailable at times. Policy is unaffected. | Pin a model and add a fallback. |
 | KI-10 | Low | Production bundle failed to finish in the 4 GB build sandbox (out of memory). Typecheck and tests pass. | Host builds are untested. | Verify on the chosen host. |
 | KI-11 | Info | Older contracts remain in the repository and on testnet (`ArcPilot.sol` v1, treasury v2 and v3). Contract source is not confirmed verified on the explorer. | Confusion risk. | Mark superseded, verify the mainnet source. |
+| KI-13 | Medium | Daily limits are fixed 24-hour windows. A full-limit payment just before a window boundary and another just after it can total up to 2x the limit within minutes. True of every version, and the same bound applies whether windows are epoch aligned or restart at the first payment. A review rated it High under a stricter reading ("limit per rolling 24 hours"). | Short bursts above the daily limit, owner-only. The limit still holds per window. | Accepted and documented (2026-12-03) by the owner. A rolling-window design (for example a leaky bucket) would remove it and is on the roadmap. Tests named `test_KnownFixedWindowProperty_*` assert the behaviour. |
+| KI-14 | Info | The superseded v1 `ArcPilot.sol` still has defects the current contract fixed: owner can renounce ownership and lock all USDC (rated Critical by a review), `setPayee` resets spending counters, and `payeeCount` overcounts re-added payees. | Not used by the app. A previous v1 deployment exists on testnet. | Do not fund or use v1. Consider deleting `ArcPilot.sol` from the repo. |
 | KI-12 | Info | Not independently audited. | See section 9.2. | Obtain an independent audit before significant funds. |
 
 ---
@@ -489,7 +509,7 @@ Required by the program: Arc Studio project URL, link to the live app, contract 
 
 | Phase | Items |
 |---|---|
-| Now | Fix KI-1 and redeploy; record the mainnet transaction hash; deploy the app; produce the submission video |
+| Now | KI-1 is fixed on testnet (v4); redeploy it to mainnet when gas is available; record the mainnet transaction hash; deploy the app; produce the submission video |
 | Next | Multisig owner and separate roles (KI-2); database persistence (KI-3); scheduled reconciliation (KI-4); server-side chain reads and receipt verification (KI-5, KI-6) |
 | Later | Owner admin UI (KI-7); rate limiting; per-agent budgets; multiple treasuries; independent audit; contract verification on the explorer |
 

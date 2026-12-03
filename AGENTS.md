@@ -31,15 +31,26 @@ An onchain USDC treasury management app on Arc Testnet. The owner deploys an `Ar
 - **Required env vars**: `SELLER_ADDRESS` (EVM address receiving USDC)
 - **Buyer**: use `GatewayClient` from `@circle-fin/x402-batching/client` with `chain: "arcTestnet"`
 
-## ArcPilotTreasury — Arc MAINNET (current production candidate)
+## ArcPilotTreasury v4 — Arc TESTNET (current, project is configured for testnet)
+- **Source**: `contracts/ArcPilotTreasury.sol` (fixes: daily windows snap to the current day after idle periods; re-added payees keep their spending counters). 183/183 Forge tests (35 new in `ArcPilotTreasury.Windows.t.sol`).
+- **Deployed address**: `0xcf2c0ca484a6844e6b40940766badd428e66338f`
+- **Tx hash**: `0x336611e1a2b0888d84b1d8a37e3cc065240bad734b0e80de2109379a84e9ddad`
+- **Explorer**: https://explorer.testnet.arc.io/address/0xcf2c0ca484a6844e6b40940766badd428e66338f
+- **Chain**: Arc Testnet (chain ID 5042002), deployed 2026-12-03 with the platform testnet deployer (gas paid by the platform, no user funds)
+- **Constructor args**: owner = pauser = rescuer = `0x0Fc4b61f38aF54C08051E6Da8da97D2390E71bDc` (the user's own wallet, so the user can call owner functions); usdc `0x3600000000000000000000000000000000000000`; reserveBps 1000; maxTxAmount 10,000 USDC; globalDailyLimit 50,000 USDC. All verified by onchain reads.
+- **State at deploy**: empty. `setPayee` for the seller and a USDC deposit are still needed before a payment can work.
+- **Known property**: daily limits are fixed 24-hour windows, so up to 2x the limit can be paid straddling a window boundary (documented, tested, PRD KI-13).
+- `.env` is set to `VITE_ARC_NETWORK=testnet`, `ARC_NETWORK=testnet`, `VITE_ARCPILOT_CONTRACT=` this address. To go back to mainnet, set them to `mainnet` and the mainnet address below.
+
+## ArcPilotTreasury — Arc MAINNET (v3, still has the idle-window defect, not in use)
 - **Source**: `contracts/ArcPilotTreasury.sol` (same source as testnet v3; 148/148 Forge tests)
 - **Deployed address**: `0xCa28CeDf2DF218Da3929e74355A081669751d91C`
 - **Explorer**: https://explorer.arc.io/address/0xCa28CeDf2DF218Da3929e74355A081669751d91C
 - **Chain**: Arc Mainnet (chain ID 5042, RPC https://rpc.mainnet.arc.io)
 - **Deployed by**: the user, from their own wallet, outside Arc Studio (Foundry `forge create`). The deploy tx hash was not provided to Arc Studio.
 - **Constructor args (verified by onchain reads)**: owner = pauser = rescuer = `0x0Fc4b61f38aF54C08051E6Da8da97D2390E71bDc`; usdc `0x3600000000000000000000000000000000000000`; reserveBps 1000 (10%); maxTxAmount 10,000 USDC; globalDailyLimit 50,000 USDC.
-- **State at handoff**: balance 0, paused false, pendingOwner none, `SELLER_ADDRESS` NOT yet allowlisted (`setPayee` still required), treasury not yet funded.
-- **Network selection**: `VITE_ARC_NETWORK=mainnet` (browser, baked at build) and `ARC_NETWORK=mainnet` (server; falls back to VITE_ARC_NETWORK). Default is testnet. Single definition: `shared/network.ts`.
+- **State (2026-11-24)**: balance 0.065 USDC, 1 payment (0.005 USDC), seller allowlisted as "Data Scraper" (10 USDC daily limit). This contract still has the idle-window defect (PRD KI-1); the fix needs a mainnet redeploy.
+- **Network selection** (applies to both networks): `VITE_ARC_NETWORK=mainnet` (browser, baked at build) and `ARC_NETWORK=mainnet` (server; falls back to VITE_ARC_NETWORK). Default is testnet. Single definition: `shared/network.ts`.
 - **Fail-closed on mainnet**: server refuses to start without `VITE_ARCPILOT_CONTRACT`, `ARCPILOT_WRITE_TOKEN`, `SELLER_ADDRESS`; no testnet contract fallback; no platform-wallet recipient fallback; demo records and `VITE_TREASURY_ADAPTER=dev` fixtures are disabled; frontend blocks any receipt whose chain or contract differs from its own config.
 - **Policy snapshot**: the Agent Services view sends only live contract reads (`useLiveSnapshot`), never a fixture. If the wallet is disconnected or on the wrong network, requests are blocked with an explanation.
 - **Production serving**: `bun run start` serves the built `dist/` and the API on one port (`PORT`).

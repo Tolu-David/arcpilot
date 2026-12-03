@@ -61,7 +61,7 @@ function getContractAddress(): string {
   if (getServerNetwork().isMainnet) {
     throw new Error('VITE_ARCPILOT_CONTRACT is not set. A mainnet contract address is required.')
   }
-  return '0xc6e83868695525aa7f42032504491b82d7b841d0' // arc-studio-allow-onchain-literal
+  return '0xcf2c0ca484a6844e6b40940766badd428e66338f' // arc-studio-allow-onchain-literal
 }
 
 // ── Idempotency store ─────────────────────────────────────────────────────────

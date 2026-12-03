@@ -1,4 +1,4 @@
-# Render Blueprint: the ArcPilot API server (Arc Mainnet).
+# Render Blueprint: the ArcPilot API server (Arc Testnet).
 # Render: New + > Blueprint > pick this repo. Render asks for the values marked
 # sync:false. Type them in Render's dashboard; never commit them.
 services:
@@ -15,11 +15,11 @@ services:
         value: "22"
       - key: NODE_ENV
         value: production
-      # Network and contract (public values).
+      # Network and contract (public values). For Arc Mainnet use mainnet and your mainnet contract.
       - key: VITE_ARC_NETWORK
-        value: mainnet
+        value: testnet
       - key: VITE_ARCPILOT_CONTRACT
-        value: "0xCa28CeDf2DF218Da3929e74355A081669751d91C"
+        value: "0xcf2c0ca484a6844e6b40940766badd428e66338f"
       # Recipient wallet for catalogue payments. Entered in the dashboard.
       - key: SELLER_ADDRESS
         sync: false

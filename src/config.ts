@@ -19,7 +19,7 @@ export const USDC_ADDRESS = ARC_USDC_ADDRESS
 // to testnet builds; a mainnet build with no address configured resolves to
 // undefined so the UI shows "no contract" rather than pointing at a testnet
 // address.
-const TESTNET_FALLBACK = '0xc6e83868695525aa7f42032504491b82d7b841d0' // arc-studio-allow-onchain-literal
+const TESTNET_FALLBACK = '0xcf2c0ca484a6844e6b40940766badd428e66338f' // arc-studio-allow-onchain-literal
 export const ARCPILOT_ADDRESS = (
   import.meta.env.VITE_ARCPILOT_CONTRACT ??
   (ARC_NETWORK.isMainnet ? undefined : TESTNET_FALLBACK)

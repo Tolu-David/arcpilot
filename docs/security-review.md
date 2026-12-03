@@ -147,3 +147,19 @@ This project runs inside Arc Studio's sandboxed preview environment. The preview
 See `contracts/test/ArcPilotTreasury.t.sol` for smart-contract regression tests.  
 See `server/audit-fixes.test.ts` for backend regression tests.  
 See `src/test/verifyTransaction.test.ts` for `findTransferLog` multi-Transfer regression.
+
+---
+
+## Addendum: review of the idle-window fix (2026-12-03)
+
+Scope: `contracts/ArcPilotTreasury.sol` after the daily-window fix, reviewed at maximum depth by two independent reviewers plus static analysis. Not an independent professional audit.
+
+| Finding | Where | Decision |
+|---|---|---|
+| Daily windows advanced one day per payment, so N idle days allowed N times the limit (KI-1) | Treasury `pay()` | Fixed: the window start snaps to the current day. 35 regression tests including a fuzz over idle lengths |
+| Removing and re-adding a payee restarted its daily counter | Treasury `setPayee()` | Fixed: counters are kept for any payee that existed before. Tests added |
+| Fixed windows allow up to 2x the limit straddling a boundary (KI-13) | Treasury `pay()` | Accepted by the owner and documented. Asserted by tests named `test_KnownFixedWindowProperty_*` |
+| Owner can renounce ownership and lock funds (rated Critical); `setPayee` resets counters; `payeeCount` overcounts | Legacy `ArcPilot.sol` (v1) | Not fixed. v1 is superseded and not deployed by this app (KI-14) |
+| Divide-before-multiply (2 Medium), timestamp comparisons (3 Low) | Static analysis | Intentional round-down to whole days and daily-limit logic. No change |
+
+Result: the current contract has no open Critical or High issue other than the accepted fixed-window property. Full contract suite: 183 passed, 0 failed.

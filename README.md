@@ -140,9 +140,10 @@ bun run test:e2e               # End-to-end scenarios (needs the server running 
 | Network | Address | Explorer |
 |---|---|---|
 | Arc Mainnet (5042) | `0xCa28CeDf2DF218Da3929e74355A081669751d91C` | [View on explorer](https://explorer.arc.io/address/0xCa28CeDf2DF218Da3929e74355A081669751d91C) |
-| Arc Testnet (5042002) | `0xc6e83868695525aa7f42032504491b82d7b841d0` | [View on explorer](https://explorer.testnet.arc.io/address/0xc6e83868695525aa7f42032504491b82d7b841d0) |
+| Arc Testnet (5042002), current | `0xcf2c0ca484a6844e6b40940766badd428e66338f` | [View on explorer](https://explorer.testnet.arc.io/address/0xcf2c0ca484a6844e6b40940766badd428e66338f) |
+| Arc Testnet (5042002), previous | `0xc6e83868695525aa7f42032504491b82d7b841d0` | [View on explorer](https://explorer.testnet.arc.io/address/0xc6e83868695525aa7f42032504491b82d7b841d0) |
 
-Both run `contracts/ArcPilotTreasury.sol`. Constructor settings: USDC `0x3600000000000000000000000000000000000000`, 10% reserve, 10,000 USDC per-payment cap, 50,000 USDC global daily limit. The mainnet contract is owned by the deployer's own wallet. Pauser and rescuer are the same address as the owner and should be rotated before holding meaningful funds.
+All run `contracts/ArcPilotTreasury.sol`. The current testnet contract includes the fixes for daily-limit windows after idle periods and for re-added payees; the mainnet contract does not yet. Constructor settings: USDC `0x3600000000000000000000000000000000000000`, 10% reserve, 10,000 USDC per-payment cap, 50,000 USDC global daily limit. The mainnet contract is owned by the deployer's own wallet. Pauser and rescuer are the same address as the owner and should be rotated before holding meaningful funds.
 
 ## Arc network
 
