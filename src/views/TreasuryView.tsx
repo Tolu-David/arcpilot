@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/Badge'
 import { SkeletonCard } from '@/components/ui/Skeleton'
 import { ContractInput } from '@/components/ContractInput'
 import { DepositPanel } from '@/components/DepositPanel'
+import { PayeePanel } from '@/components/PayeePanel'
 import { useTreasuryData } from '@/hooks/useTreasuryData'
 import { UINT256_MAX_STR } from '@/lib/treasury-adapter'
 import { ARCPILOT_ADDRESS } from '@/config'
@@ -288,6 +289,11 @@ export function TreasuryView({ contractAddress, onContractChange }: TreasuryView
             {/* Deposit panel */}
             <motion.div {...fadeUp(0.12)}>
               <DepositPanel contractAddress={addr} />
+            </motion.div>
+
+            {/* Payee allowlist (owner only) */}
+            <motion.div {...fadeUp(0.14)}>
+              <PayeePanel contractAddress={addr} />
             </motion.div>
 
           </div>
