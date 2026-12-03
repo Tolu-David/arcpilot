@@ -17,13 +17,13 @@ import { getServerNetwork } from './network.js'
 // In production these come from environment configuration.  The defaults point
 // at the deployer/platform wallet used during testing.
 
-function resolveDefaultRecipient(): `0x${string}` {
+export function resolveDefaultRecipient(): `0x${string}` {
   const configured = process.env.SELLER_ADDRESS
-  if (getServerNetwork().isMainnet) {
-    // Fail closed on mainnet: the recipient of real USDC must be explicit and
-    // well-formed. There is no fallback address.
+  if (getServerNetwork().isMainnet || process.env.NODE_ENV === 'production') {
+    // Fail closed on mainnet and in any production deployment: the recipient
+    // must be explicit and well-formed. There is no fallback address.
     if (!configured || !/^0x[0-9a-fA-F]{40}$/.test(configured)) {
-      throw new Error('SELLER_ADDRESS must be set to a valid 0x address on mainnet.')
+      throw new Error('SELLER_ADDRESS must be set to a valid 0x address on mainnet and in production.')
     }
     return configured as `0x${string}`
   }

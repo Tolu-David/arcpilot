@@ -26,13 +26,14 @@ const PORT = parseInt(process.env.PORT ?? process.env.AGENT_SERVER_PORT ?? '3001
 async function main() {
   // Resolve the target network first: an unrecognised ARC_NETWORK throws here.
   const network = getServerNetwork()
-  if (network.isMainnet) {
-    // Fail closed: mainnet needs an explicit contract and a write token.
+  if (network.isMainnet || process.env.NODE_ENV === 'production') {
+    // Fail closed: mainnet and any production deployment need an explicit
+    // contract, a write token and a recipient wallet.
     const missing = ['VITE_ARCPILOT_CONTRACT', 'ARCPILOT_WRITE_TOKEN', 'SELLER_ADDRESS'].filter(
       (k) => !process.env[k],
     )
     if (missing.length > 0) {
-      throw new Error(`Mainnet requires these env vars: ${missing.join(', ')}`)
+      throw new Error(`Mainnet and production require these env vars: ${missing.join(', ')}`)
     }
   }
   const app = express()

@@ -58,8 +58,8 @@ function getContractAddress(): string {
   if (configured) return configured
   // The testnet fallback applies to testnet only.  On mainnet a missing
   // address must stop the payment, never fall back to a testnet contract.
-  if (getServerNetwork().isMainnet) {
-    throw new Error('VITE_ARCPILOT_CONTRACT is not set. A mainnet contract address is required.')
+  if (getServerNetwork().isMainnet || process.env.NODE_ENV === 'production') {
+    throw new Error('VITE_ARCPILOT_CONTRACT is not set. A contract address is required on mainnet and in production.')
   }
   return '0xcf2c0ca484a6844e6b40940766badd428e66338f' // arc-studio-allow-onchain-literal
 }

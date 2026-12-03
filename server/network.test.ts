@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import { resolveArcNetwork, ARC_NETWORKS, ARC_USDC_ADDRESS } from '../shared/network.js'
 import { getServerNetwork } from './network.js'
 import { preparePayment, _clearPrepareStore } from './payment-prepare.js'
+import { resolveDefaultRecipient } from './catalogue.js'
 import { _clearPaymentLog } from './payment-log.js'
 import type { ContractStateSnapshot } from '../shared/types.js'
 
@@ -103,7 +104,7 @@ describe('payment receipts follow ARC_NETWORK', () => {
     delete process.env.VITE_ARCPILOT_CONTRACT
     assert.throws(
       () => preparePayment({ serviceId: 'data-scraper', idempotencyKey: 'net-test-mainnet-2' }, snapshot()),
-      /mainnet contract address is required/i,
+      /contract address is required on mainnet and in production/i,
     )
   })
 
@@ -113,6 +114,60 @@ describe('payment receipts follow ARC_NETWORK', () => {
     assert.throws(
       () => preparePayment({ serviceId: 'data-scraper', idempotencyKey: 'net-test-bad-1' }, snapshot()),
       /Unrecognised Arc network/,
+    )
+  })
+})
+
+describe('production fails closed', () => {
+  const saved: Record<string, string | undefined> = {}
+  const KEYS = ['NODE_ENV', 'ARC_NETWORK', 'VITE_ARC_NETWORK', 'SELLER_ADDRESS', 'VITE_ARCPILOT_CONTRACT']
+  const VALID = '0x1111111111111111111111111111111111111111' // arc-studio-allow-onchain-literal
+
+  beforeEach(() => {
+    for (const k of KEYS) { saved[k] = process.env[k]; delete process.env[k] }
+  })
+  afterEach(() => {
+    for (const k of KEYS) {
+      if (saved[k] === undefined) delete process.env[k]
+      else process.env[k] = saved[k]
+    }
+    _clearPrepareStore()
+    _clearPaymentLog()
+  })
+
+  it('testnet development may fall back to the placeholder recipient', () => {
+    assert.match(resolveDefaultRecipient(), /^0x[0-9a-fA-F]{40}$/)
+  })
+
+  it('production on testnet refuses to run without SELLER_ADDRESS', () => {
+    process.env.NODE_ENV = 'production'
+    assert.throws(() => resolveDefaultRecipient(), /SELLER_ADDRESS must be set/)
+  })
+
+  it('production rejects a malformed SELLER_ADDRESS', () => {
+    process.env.NODE_ENV = 'production'
+    process.env.SELLER_ADDRESS = '0x123'
+    assert.throws(() => resolveDefaultRecipient(), /SELLER_ADDRESS must be set/)
+  })
+
+  it('production accepts a valid SELLER_ADDRESS', () => {
+    process.env.NODE_ENV = 'production'
+    process.env.SELLER_ADDRESS = VALID
+    assert.equal(resolveDefaultRecipient(), VALID)
+  })
+
+  it('the server network follows VITE_ARC_NETWORK when ARC_NETWORK is unset', () => {
+    process.env.VITE_ARC_NETWORK = 'mainnet'
+    assert.equal(getServerNetwork().chainId, 5042)
+    process.env.ARC_NETWORK = 'testnet'
+    assert.equal(getServerNetwork().chainId, 5042002)
+  })
+
+  it('production without a contract address stops payment preparation', () => {
+    process.env.NODE_ENV = 'production'
+    assert.throws(
+      () => preparePayment({ serviceId: 'data-scraper', idempotencyKey: 'net-test-prod-1' }, snapshot()),
+      /contract address is required on mainnet and in production/i,
     )
   })
 })
