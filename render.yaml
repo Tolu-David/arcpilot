@@ -1,0 +1,31 @@
+# Render Blueprint: the ArcPilot API server (Arc Mainnet).
+# Render: New + > Blueprint > pick this repo. Render asks for the values marked
+# sync:false. Type them in Render's dashboard; never commit them.
+services:
+  - type: web
+    name: arcpilot-api
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: npm install --legacy-peer-deps
+    startCommand: npm run start:api
+    healthCheckPath: /api/agent/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Network and contract (public values).
+      - key: VITE_ARC_NETWORK
+        value: mainnet
+      - key: VITE_ARCPILOT_CONTRACT
+        value: "0xCa28CeDf2DF218Da3929e74355A081669751d91C"
+      # Recipient wallet for catalogue payments. Entered in the dashboard.
+      - key: SELLER_ADDRESS
+        sync: false
+      # Secret for the payment status endpoints. Render generates a random value.
+      - key: ARCPILOT_WRITE_TOKEN
+        generateValue: true
+      # Google AI Studio key for the advisory recommendation. Entered in the dashboard.
+      - key: AI_STUDIO_API_KEY
+        sync: false
