@@ -8,7 +8,7 @@
     "server": "bun --watch server/start.ts",
     "start": "NODE_ENV=production bun server/start.ts",
     "start:api": "tsx server/start.ts",
-    "build": "tsc --project tsconfig.json && vite build",
+    "build": "tsc --project tsconfig.build.json && vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit && tsc --noEmit --project tsconfig.server.json",
     "typecheck": "tsc --noEmit && tsc --noEmit --project tsconfig.server.json",
@@ -47,6 +47,7 @@
     "wagmi": "^2.13.5"
   },
   "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",
