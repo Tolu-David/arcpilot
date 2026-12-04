@@ -18,8 +18,7 @@ dist/
 # ── Foundry local config & test cache ───────────────────────────────────────
 .foundry/
 cache/
-lib/
-contracts/test-helpers/
+/lib/
 
 # ── TypeScript build output ──────────────────────────────────────────────────
 tsconfig.tsbuildinfo
