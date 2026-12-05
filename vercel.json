@@ -5,7 +5,21 @@
   "buildCommand": "NODE_OPTIONS=--max-old-space-size=4096 npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://arcpilot-api.onrender.com/api/:path*" },
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://arcpilot-api.onrender.com/api/:path*"
+    },
+    {
+      "source": "/rpc/testnet",
+      "destination": "https://rpc.testnet.arc.io"
+    },
+    {
+      "source": "/rpc/mainnet",
+      "destination": "https://rpc.mainnet.arc.io"
+    },
+    {
+      "source": "/((?!api/|rpc/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

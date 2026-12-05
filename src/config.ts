@@ -44,8 +44,14 @@ function uniqueUrls(primary: string, others: readonly string[]): string[] {
 // dRPC, QuickNode). Using all of them as fallbacks means one endpoint being
 // blocked, rate limited or unreachable from a user's network does not break
 // the app. The primary (first) endpoint is the official Arc one.
-function arcTransport(urls: readonly string[]) {
-  const transports = urls.map((url) => http(url, { timeout: 8_000, retryCount: 1 }))
+//
+// In the browser the first transport is a same-origin relay (/rpc/testnet or
+// /rpc/mainnet, forwarded to the official Arc RPC by the host or the Vite dev
+// server). Browser blockers and some networks filter third-party RPC domains
+// but do not block the app's own origin.
+function arcTransport(relayPath: '/rpc/testnet' | '/rpc/mainnet', urls: readonly string[]) {
+  const relay = typeof window !== 'undefined' ? [`${window.location.origin}${relayPath}`] : []
+  const transports = [...relay, ...urls].map((url) => http(url, { timeout: 8_000, retryCount: 1 }))
   return transports.length > 1 ? fallback(transports) : transports[0]
 }
 
@@ -53,8 +59,8 @@ export const config = createConfig(
   getDefaultConfig({
     chains,
     transports: {
-      [arc.id]: arcTransport(uniqueUrls(ARC_NETWORKS.mainnet.rpcUrl, arc.rpcUrls.default.http)),
-      [arcTestnet.id]: arcTransport(uniqueUrls(ARC_NETWORKS.testnet.rpcUrl, arcTestnet.rpcUrls.default.http)),
+      [arc.id]: arcTransport('/rpc/mainnet', uniqueUrls(ARC_NETWORKS.mainnet.rpcUrl, arc.rpcUrls.default.http)),
+      [arcTestnet.id]: arcTransport('/rpc/testnet', uniqueUrls(ARC_NETWORKS.testnet.rpcUrl, arcTestnet.rpcUrls.default.http)),
     },
     walletConnectProjectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? '',
     appName: 'ArcPilot',

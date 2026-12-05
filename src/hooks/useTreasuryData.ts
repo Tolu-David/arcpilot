@@ -58,10 +58,16 @@ export function describeReadFailure(args: {
   contractAddress: string
   networkName: string
   bytecode: string | undefined | null
+  /** True only when the eth_getCode lookup itself completed successfully. */
   bytecodeFetched: boolean
+  /** True when the eth_getCode lookup failed (network error, blocked request). */
+  bytecodeFailed?: boolean
   rawMessage?: string | null
 }): string {
-  const { contractAddress, networkName, bytecode, bytecodeFetched, rawMessage } = args
+  const { contractAddress, networkName, bytecode, bytecodeFetched, bytecodeFailed, rawMessage } = args
+  if (!bytecodeFetched && (bytecodeFailed || /fetch|network|blocked|timeout|HTTP request failed|ERR_/i.test(rawMessage ?? ''))) {
+    return `Your browser could not reach the ${networkName} RPC (${rawMessage ?? 'request failed or was blocked'}). Turn off ad or privacy blockers and VPNs for this site, or try another browser or network.`
+  }
   if (bytecodeFetched && (!bytecode || bytecode === '0x')) {
     return `No contract found at ${contractAddress} on ${networkName}. Check VITE_ARCPILOT_CONTRACT and VITE_ARC_NETWORK in your hosting settings, then redeploy.`
   }
@@ -116,7 +122,7 @@ export function useTreasuryData(
   })
 
   // Used only to explain a failed read (one cheap eth_getCode call).
-  const { data: bytecode, isFetched: bytecodeFetched } = useBytecode({
+  const { data: bytecode, isSuccess: bytecodeFetched, isError: bytecodeFailed } = useBytecode({
     address: contractAddress as `0x${string}`,
     chainId: ARC_CHAIN_ID,
     query: { enabled: shouldFetch },
@@ -159,6 +165,7 @@ export function useTreasuryData(
         networkName: ARC_NETWORK.name,
         bytecode,
         bytecodeFetched,
+        bytecodeFailed,
         rawMessage: (error as Error | null)?.message ?? firstFailureReason(data),
       }),
       refetch,

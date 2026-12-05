@@ -40,3 +40,10 @@ Do not put `SELLER_ADDRESS`, `ARCPILOT_WRITE_TOKEN`, `AI_STUDIO_API_KEY` or any 
 ## Known limits
 
 See `docs/prd.md` section 13 (known issues), in particular KI-13 (daily limits are fixed 24-hour windows) and the single-key owner, pauser and rescuer roles.
+
+## RPC access from the browser
+
+The app sends blockchain reads to a same-origin relay first (`/rpc/testnet`, `/rpc/mainnet`), which `vercel.json`
+forwards to the official Arc RPC, and falls back to the four official Arc endpoints directly. This keeps the app
+working for users whose ad or privacy blockers, VPNs or networks filter third-party RPC domains. The relay is a
+public pass-through for Arc RPC calls on your own domain, so it uses your hosting bandwidth.
