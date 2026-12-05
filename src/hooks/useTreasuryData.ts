@@ -39,6 +39,15 @@ export interface TreasuryDataResult {
 
 const UINT256_MAX = 2n ** 256n - 1n
 
+/** The real reason from the first failed read, e.g. "HTTP request failed. Failed to fetch". */
+function firstFailureReason(data: ReadonlyArray<{ status: string; error?: unknown }> | undefined): string | undefined {
+  const failed = data?.find((r) => r.status === 'failure')
+  const err = failed?.error as { shortMessage?: string; details?: string; message?: string } | undefined
+  if (!err) return undefined
+  const text = [err.shortMessage ?? err.message, err.details].filter(Boolean).join(' - ')
+  return text ? text.slice(0, 300) : undefined
+}
+
 /**
  * Turns a failed read into a message that says what is actually wrong.
  * "No contract at this address" is by far the most common cause on a hosted
@@ -150,7 +159,7 @@ export function useTreasuryData(
         networkName: ARC_NETWORK.name,
         bytecode,
         bytecodeFetched,
-        rawMessage: (error as Error | null)?.message,
+        rawMessage: (error as Error | null)?.message ?? firstFailureReason(data),
       }),
       refetch,
     }

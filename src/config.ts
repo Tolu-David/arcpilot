@@ -1,4 +1,4 @@
-import { createConfig, http } from 'wagmi'
+import { createConfig, fallback, http } from 'wagmi'
 import { getDefaultConfig } from 'connectkit'
 import { arc, arcTestnet } from 'viem/chains'
 import { ARC_USDC_ADDRESS, ARC_NETWORKS } from '../shared/network'
@@ -36,12 +36,25 @@ const chains = ARC_NETWORK.isMainnet
 // a mismatch makes some wallets warn or refuse the connection.
 const APP_URL = typeof window !== 'undefined' ? window.location.origin : 'https://arcpilot.app'
 
+function uniqueUrls(primary: string, others: readonly string[]): string[] {
+  return Array.from(new Set([primary, ...others]))
+}
+
+// Each Arc network publishes several official RPC endpoints (Arc, Blockdaemon,
+// dRPC, QuickNode). Using all of them as fallbacks means one endpoint being
+// blocked, rate limited or unreachable from a user's network does not break
+// the app. The primary (first) endpoint is the official Arc one.
+function arcTransport(urls: readonly string[]) {
+  const transports = urls.map((url) => http(url, { timeout: 8_000, retryCount: 1 }))
+  return transports.length > 1 ? fallback(transports) : transports[0]
+}
+
 export const config = createConfig(
   getDefaultConfig({
     chains,
     transports: {
-      [arc.id]: http(ARC_NETWORKS.mainnet.rpcUrl),
-      [arcTestnet.id]: http(ARC_NETWORKS.testnet.rpcUrl),
+      [arc.id]: arcTransport(uniqueUrls(ARC_NETWORKS.mainnet.rpcUrl, arc.rpcUrls.default.http)),
+      [arcTestnet.id]: arcTransport(uniqueUrls(ARC_NETWORKS.testnet.rpcUrl, arcTestnet.rpcUrls.default.http)),
     },
     walletConnectProjectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? '',
     appName: 'ArcPilot',
