@@ -1,5 +1,4 @@
 import { createConfig, http } from 'wagmi'
-import { mainnet } from 'wagmi/chains'
 import { getDefaultConfig } from 'connectkit'
 import { arc, arcTestnet } from 'viem/chains'
 import { ARC_USDC_ADDRESS, ARC_NETWORKS } from '../shared/network'
@@ -25,10 +24,17 @@ export const ARCPILOT_ADDRESS = (
   (ARC_NETWORK.isMainnet ? undefined : TESTNET_FALLBACK)
 ) as `0x${string}`
 
-// The selected network is listed first so wallets default to it.
+// The selected network is listed first so wallets default to it. Ethereum
+// mainnet is deliberately NOT included: the app never uses it, and listing it
+// makes wallet libraries query a public Ethereum RPC from the browser (ENS
+// lookups), which is rate limited and often fails with an "RPC error".
 const chains = ARC_NETWORK.isMainnet
-  ? ([arc, arcTestnet, mainnet] as const)
-  : ([arcTestnet, arc, mainnet] as const)
+  ? ([arc, arcTestnet] as const)
+  : ([arcTestnet, arc] as const)
+
+// WalletConnect compares the app URL declared here with the real site origin;
+// a mismatch makes some wallets warn or refuse the connection.
+const APP_URL = typeof window !== 'undefined' ? window.location.origin : 'https://arcpilot.app'
 
 export const config = createConfig(
   getDefaultConfig({
@@ -36,11 +42,10 @@ export const config = createConfig(
     transports: {
       [arc.id]: http(ARC_NETWORKS.mainnet.rpcUrl),
       [arcTestnet.id]: http(ARC_NETWORKS.testnet.rpcUrl),
-      [mainnet.id]: http(),
     },
     walletConnectProjectId: import.meta.env.VITE_WALLETCONNECT_PROJECT_ID ?? '',
     appName: 'ArcPilot',
     appDescription: 'Onchain USDC treasury management with deterministic spending policies',
-    appUrl: 'https://arcpilot.app',
+    appUrl: APP_URL,
   }),
 )
