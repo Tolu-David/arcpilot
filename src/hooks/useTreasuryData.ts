@@ -9,9 +9,9 @@
  *  - bigint-safe arithmetic (no floating-point balance math)
  */
 
-import { useAccount, useChainId, useReadContracts } from 'wagmi'
+import { useAccount, useBytecode, useChainId, useReadContracts } from 'wagmi'
 import { ARCPILOT_ABI } from '@/lib/abi'
-import { ARC_CHAIN_ID } from '@/lib/network'
+import { ARC_CHAIN_ID, ARC_NETWORK } from '@/lib/network'
 import {
   ADAPTER_MODE,
   DEV_FIXTURE,
@@ -38,6 +38,29 @@ export interface TreasuryDataResult {
 }
 
 const UINT256_MAX = 2n ** 256n - 1n
+
+/**
+ * Turns a failed read into a message that says what is actually wrong.
+ * "No contract at this address" is by far the most common cause on a hosted
+ * deployment (wrong or stale VITE_ARCPILOT_CONTRACT, or wrong network), and
+ * the raw RPC wording hides it.
+ */
+export function describeReadFailure(args: {
+  contractAddress: string
+  networkName: string
+  bytecode: string | undefined | null
+  bytecodeFetched: boolean
+  rawMessage?: string | null
+}): string {
+  const { contractAddress, networkName, bytecode, bytecodeFetched, rawMessage } = args
+  if (bytecodeFetched && (!bytecode || bytecode === '0x')) {
+    return `No contract found at ${contractAddress} on ${networkName}. Check VITE_ARCPILOT_CONTRACT and VITE_ARC_NETWORK in your hosting settings, then redeploy.`
+  }
+  if (bytecodeFetched) {
+    return `A contract exists at ${contractAddress} but it did not answer like an ArcPilotTreasury. Check that VITE_ARCPILOT_CONTRACT is the treasury address.`
+  }
+  return rawMessage ?? 'Failed to read contract. Check RPC connectivity.'
+}
 
 export function useTreasuryData(
   contractAddress: `0x${string}` | undefined
@@ -83,6 +106,13 @@ export function useTreasuryData(
     },
   })
 
+  // Used only to explain a failed read (one cheap eth_getCode call).
+  const { data: bytecode, isFetched: bytecodeFetched } = useBytecode({
+    address: contractAddress as `0x${string}`,
+    chainId: ARC_CHAIN_ID,
+    query: { enabled: shouldFetch },
+  })
+
   // ── Dev adapter ────────────────────────────────────────────────────────────
   if (devMode) {
     return {
@@ -115,9 +145,13 @@ export function useTreasuryData(
       status: 'error',
       data: null,
       lastUpdated: null,
-      errorMessage:
-        (error as Error | null)?.message ??
-        'Failed to read contract. Check RPC connectivity.',
+      errorMessage: describeReadFailure({
+        contractAddress: contractAddress,
+        networkName: ARC_NETWORK.name,
+        bytecode,
+        bytecodeFetched,
+        rawMessage: (error as Error | null)?.message,
+      }),
       refetch,
     }
   }
