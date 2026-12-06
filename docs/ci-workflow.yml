@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FOUNDRY_PROFILE: default
+
+jobs:
+  contracts:
+    name: Contracts (Foundry)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: stable
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # The contracts import OpenZeppelin from node_modules (see foundry.toml).
+      # Production dependencies only: the frontend toolchain is not needed here.
+      - name: Install OpenZeppelin
+        run: npm install --legacy-peer-deps --omit=dev --ignore-scripts
+
+      # forge-std is not committed (lib/ is a local Foundry folder), so fetch the
+      # exact version the tests were written against.
+      - name: Install forge-std
+        run: forge install foundry-rs/forge-std@v1.17.0 --no-git
+
+      # Informational only: the deployed contract sources are intentionally not
+      # reformatted, so a style difference must not block a merge.
+      - name: Check Solidity formatting (informational)
+        run: forge fmt --check
+        continue-on-error: true
+
+      - name: Build contracts
+        run: forge build --sizes
+
+      - name: Run Foundry tests
+        run: forge test -vvv
+
+  app:
+    name: App (typecheck, tests, production build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # --legacy-peer-deps matches the Vercel and Render install commands. There
+      # is no package-lock.json, so `npm ci` is not available.
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Typecheck (frontend and server)
+        run: npm run check
+
+      - name: Frontend tests
+        run: npm run test:ui
+
+      - name: Server tests
+        run: |
+          npm run test:spending-policy
+          npm run test:payment-prepare
+          npm run test:ai-recommend
+          npm run test:reconciler
+          npm run test:audit-fixes
+          npm run test:network
+
+      # The same build command Vercel runs, so a broken deploy fails here first.
+      - name: Production build
+        run: npm run build
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+          VITE_ARC_NETWORK: testnet
+          VITE_ARCPILOT_CONTRACT: "0xcf2c0ca484a6844e6b40940766badd428e66338f"
